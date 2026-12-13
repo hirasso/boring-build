@@ -1,5 +1,20 @@
 # boring-bundler
 
+## 0.3.0
+
+### Minor Changes
+
+- b6882fa: Renamed from `@hirasso/esbuild-bundler` to `boring-bundler`. CLI `bundler` → `boring`, config `bundler.config.{ts,mts}` → `boring.config.{ts,mts}`
+
+### Patch Changes
+
+- 63bcf49: Update dependencies
+  
+  - `browserslist`: ^4.29.5 → ^4.29.6
+- a1146fd: Update dependencies
+  
+  - `@types/node`: ^24.19.4 → ^24.19.5
+
 ## 0.2.0
 
 ### Minor Changes
