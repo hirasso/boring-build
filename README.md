@@ -33,9 +33,9 @@ Optional features need their own packages. Missing ones stop the build with the 
 
 | Feature | Packages |
 | --- | --- |
-| [`sass()`](docs/sass.md) | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
-| [`tailwindcss()`](docs/tailwindcss.md) | `tailwindcss @tailwindcss/postcss` |
-| [`favicons()`](docs/favicons.md) | `favilib` (pnpm: add `--allow-build=sharp`) |
+| [`sass()`](docs/plugins/sass.md) | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
+| [`tailwindcss()`](docs/plugins/tailwindcss.md) | `tailwindcss @tailwindcss/postcss` |
+| [`favicons()`](docs/plugins/favicons.md) | `favilib` (pnpm: add `--allow-build=sharp`) |
 
 ## Usage
 
@@ -75,9 +75,7 @@ Optional, Type: `boolean`, Default: `true`. Wipe `outDir` first. Never outside t
 
 ### `format`
 
-Optional, Type: `'esm' | 'iife'`, Default: `'esm'`. `'iife'` for classic scripts (older sites).
-
-`esm` output is loaded as a module: `<script type="module">`, in WordPress `wp_enqueue_script_module()`.
+Optional, Type: `'esm' | 'iife'`, Default: `'esm'`. `esm` bundles must be loaded with `<script type="module">`, `iife` for classic scripts.
 
 ### `splitting`
 
@@ -89,7 +87,7 @@ Optional, Type: `string | string[]`. Globs that reload the browser on change, e.
 
 ### `url`
 
-Optional, Type: `string`. Site URL: printed on start, proxied by [`lan()`](docs/lan.md).
+Optional, Type: `string`. Site URL: printed on start, proxied by [`lan()`](docs/plugins/lan.md).
 
 ### `reloadPort`
 
@@ -119,73 +117,16 @@ Dev builds connect to the live reload server via a banner script. Only styleshee
 
 ## Plugins
 
-- [`tailwindcss()`](docs/tailwindcss.md): Tailwind CSS v4
-- [`sass(options)`](docs/sass.md): Sass (`.scss`, `.sass`)
-- [`lan(options)`](docs/lan.md): access the site from phones and other devices on the LAN
-- [`copy(targets)`](docs/copy.md): copy static files into `outDir`
-- [`favicons(options)`](docs/favicons.md): favicons and a webmanifest
-- [Custom plugins](docs/custom-plugins.md): esbuild plugins and bundler hooks
+- [`tailwindcss()`](docs/plugins/tailwindcss.md): Tailwind CSS v4
+- [`sass(options)`](docs/plugins/sass.md): Sass (`.scss`, `.sass`)
+- [`lan(options)`](docs/plugins/lan.md): access the site from phones and other devices on the LAN
+- [`copy(targets)`](docs/plugins/copy.md): copy static files into `outDir`
+- [`favicons(options)`](docs/plugins/favicons.md): favicons and a webmanifest
+- [Custom plugins](docs/plugins/custom-plugins.md): esbuild plugins and bundler hooks
 
-## Example configs
+## Examples
 
-### WordPress theme in DDEV, with LAN access
-
-```js
-import { defineConfig, tailwindcss, lan } from 'boring-bundler';
-
-export default defineConfig({
-  input: ['resources/js/*.ts', 'resources/css/[!_]*.css'],
-  outDir: 'web/app/themes/site/assets/dist',
-  refresh: ['web/app/themes/site/**/*.php'],
-  url: process.env.DDEV_PRIMARY_URL,
-  plugins: [
-    tailwindcss(),
-    lan({
-      /** passed in by `just watch`: the container sees neither the host's LAN IP nor its mapped port */
-      accessUrl: process.env.LAN_URL,
-    }),
-  ],
-});
-```
-
-### Older WordPress theme, classic scripts
-
-```js
-export default defineConfig({
-  input: ['resources/js/*.js', 'resources/css/[!_]*.scss'],
-  outDir: 'web/app/themes/site/assets/dist',
-  format: 'iife',
-  plugins: [sass()],
-  refresh: ['web/app/themes/site/**/*.php'],
-});
-```
-
-### WordPress plugin in DDEV, live reload only
-
-The page connects to `https://<project>.ddev.site:35729`: expose the port via `web_extra_exposed_ports` in `.ddev/config.yaml`.
-
-```js
-export default defineConfig({
-  input: 'assets-src/*.{js,scss}',
-  outDir: 'assets/dist',
-  refresh: '**/*.php',
-  url: process.env.DDEV_PRIMARY_URL,
-  reloadPort: process.env.DDEV_PRIMARY_URL ? 35729 : undefined,
-  plugins: [sass()],
-});
-```
-
-### Herd
-
-```js
-export default defineConfig({
-  input: 'resources/js/app.ts',
-  outDir: 'public/build',
-  refresh: 'resources/views/**/*.php',
-  url: 'https://my-site.test',
-  plugins: [lan({ proxy: 'http://localhost:60' })],
-});
-```
+On the host (Herd, MAMP, …), inside a container (DDEV, devcontainers, …) and classic scripts: [docs/examples.md](docs/examples.md)
 
 ## Development
 
