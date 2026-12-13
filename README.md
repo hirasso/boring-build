@@ -15,6 +15,7 @@
 - `http`/`https`-agnostic ("just works")
 - Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`
 - Bundled first-party [plugins](#plugins): compile Tailwind CSS, access your site via LAN, generate favicons, copy static files
+- Automatic CSS and JS transpilation (sensible defaults, customizeable via `.browserslistrc`)
 
 ## Install
 
@@ -81,7 +82,7 @@ Dev builds connect to the live reload server via a banner script. Only styleshee
 
 ### `tailwindcss()`
 
-Tailwind v4 via `@tailwindcss/postcss`, before postcss-preset-env. `@source` templates are watched: new classes rebuild the CSS, also in new files.
+Tailwind v4 via [`@tailwindcss/postcss`](https://github.com/tailwindlabs/tailwindcss/blob/main/packages/%40tailwindcss-postcss/README.md), then [`postcss-preset-env`](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#readme) for transpilation. Tailwind `@source` paths are automatically watched: new classes rebuild the CSS, also in new files.
 
 ### `lanAccess(options)`
 
