@@ -16,7 +16,7 @@ import {
   defineConfig,
   favicons,
   getBuildOptions,
-  lanAccess,
+  lan,
   loadConfig,
   sass,
   tailwindcss,
@@ -486,7 +486,7 @@ test('watch: a failing start stops the servers already running', async () => {
   let isStopped = false;
   const started = { name: 'started', devServer: async () => ({ stop: () => (isStopped = true) }) };
   await assert.rejects(
-    watch({ input: 'src/lazy.js', outDir: 'dist/fail', reloadPort, plugins: [started, lanAccess()] }),
+    watch({ input: 'src/lazy.js', outDir: 'dist/fail', reloadPort, plugins: [started, lan()] }),
     /needs `url`/,
   );
   assert.ok(isStopped);
@@ -585,8 +585,8 @@ test('missing peer: pnpm allows build scripts, other import errors pass through'
   await assert.rejects(importPeer('data:text/javascript,throw new Error("boom")', 'x'), /boom/);
 });
 
-test('lanAccess(): needs a valid url, next free port, detected LAN IP, 502 if the target is down', async () => {
-  const plugin = lanAccess({ proxyTarget: `http://localhost:${await getClosedPort()}`, port: 3200 });
+test('lan(): needs a valid url, next free port, detected LAN IP, 502 if the target is down', async () => {
+  const plugin = lan({ proxy: `http://localhost:${await getClosedPort()}`, port: 3200 });
   const devServer = (url?: string) => plugin.devServer!({ url, addReloadClient: () => {} });
   await assert.rejects(devServer(), /needs `url`/);
   await assert.rejects(devServer('not a url'), /Invalid url: not a url/);
@@ -612,7 +612,7 @@ test('lanAccess(): needs a valid url, next free port, detected LAN IP, 502 if th
 
     for (const [i, blocker] of blockers.entries()) if (i) await listenOn(blocker, 3200 + i);
     await assert.rejects(devServer('https://example.test'), /No free port in 3200–3219/);
-    await assert.rejects(lanAccess({ port: 70000 }).devServer!({ url: 'https://example.test', addReloadClient: () => {} }), RangeError);
+    await assert.rejects(lan({ port: 70000 }).devServer!({ url: 'https://example.test', addReloadClient: () => {} }), RangeError);
   } finally {
     mock.restoreAll();
     syncBuiltinESMExports();
@@ -620,13 +620,13 @@ test('lanAccess(): needs a valid url, next free port, detected LAN IP, 502 if th
   }
 });
 
-test('lanAccess(): x-forwarded-proto follows the site URL', async () => {
+test('lan(): x-forwarded-proto follows the site URL', async () => {
   const upstream = createServer((req, res) => res.end(String(req.headers['x-forwarded-proto'])));
   await new Promise((resolve) => upstream.listen(0, () => resolve(undefined)));
-  const proxyTarget = `http://localhost:${(upstream.address() as AddressInfo).port}`;
+  const site = `http://localhost:${(upstream.address() as AddressInfo).port}`;
   mock.method(console, 'log', () => {});
   try {
-    const proxy = await lanAccess({ proxyTarget, port: 3300 }).devServer!({ url: 'http://example.test', addReloadClient: () => {} });
+    const proxy = await lan({ proxy: site, port: 3300 }).devServer!({ url: 'http://example.test', addReloadClient: () => {} });
     assert.equal(await (await fetch('http://localhost:3300')).text(), 'http');
     proxy.stop();
   } finally {
@@ -643,7 +643,7 @@ test("missing peer: install hint for the project's package manager", async () =>
   rmSync(join(dir, 'package.json'));
 });
 
-test('lanAccess(): proxies the site, rewrites site URLs, serves the reload stream', async () => {
+test('lan(): proxies the site, rewrites site URLs, serves the reload stream', async () => {
   /** fake site behind the proxy */
   const upstream = createServer((req, res) => {
     if (req.url === '/redirect') {
@@ -673,7 +673,7 @@ test('lanAccess(): proxies the site, rewrites site URLs, serves the reload strea
     outDir: 'dist/lan',
     url: 'https://example.test',
     esbuild: { logLevel: 'silent' },
-    plugins: [lanAccess({ proxyTarget: `http://localhost:${upstreamPort}`, port: 3100, lanIp: '10.0.0.2' })],
+    plugins: [lan({ proxy: `http://localhost:${upstreamPort}`, port: 3100, accessUrl: 'http://10.0.0.2:32771' })],
   });
   try {
     const proxy = 'http://localhost:3100';

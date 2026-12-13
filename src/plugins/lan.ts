@@ -6,25 +6,23 @@ import type { BundlerPlugin, DevServerEnv } from '../index.ts';
 
 export const reloadPath = '/__bundler/reload';
 
-export type LanAccessOptions = {
+export type LanOptions = {
   /** plain-http server for `url` (default http://localhost; Herd: http://localhost:60) */
-  proxyTarget?: string;
-  /** proxy port (default 3000, next free one if taken) */
+  proxy?: string;
+  /** port the proxy listens on (default 3000, next free one if taken) */
   port?: number;
-  /** host LAN IP for the printed URL (default: detected, wrong inside containers) */
-  lanIp?: string;
-  /** host port mapped to `port`, for the printed URLs (Docker picks it in DDEV) */
-  publicPort?: number;
+  /** URL other devices open, printed with a QR code (default: detected LAN IP + port, wrong inside containers) */
+  accessUrl?: string;
 };
 
 /**
  * Make `url` reachable from other devices on the LAN (phones) in watch mode, via a proxy
  */
-export function lanAccess(options: LanAccessOptions = {}): BundlerPlugin {
+export function lan(options: LanOptions = {}): BundlerPlugin {
   return {
-    name: 'bundler:lan-access',
+    name: 'bundler:lan',
     async devServer({ url, addReloadClient }) {
-      if (!url) throw new Error('lanAccess() needs `url`');
+      if (!url) throw new Error('lan() needs `url`');
       const server = await startProxy(url, options, addReloadClient);
       return {
         stop() {
@@ -82,11 +80,11 @@ async function listen(server: http.Server, port: number): Promise<number> {
  * Proxy the site through a plain-http server: site URLs in responses point to the proxy,
  * as the browser addressed it (localhost or LAN IP). Target must be http
  */
-async function startProxy(url: string, options: LanAccessOptions, addReloadClient: DevServerEnv['addReloadClient']) {
-  const { proxyTarget = 'http://localhost', port = 3000, lanIp, publicPort } = options;
+async function startProxy(url: string, options: LanOptions, addReloadClient: DevServerEnv['addReloadClient']) {
+  const { proxy = 'http://localhost', port = 3000, accessUrl } = options;
   const site = URL.parse(url);
   if (!site) throw new Error(`Invalid url: ${url}`);
-  const target = new URL(proxyTarget);
+  const target = new URL(proxy);
   /** not followed by a port: keeps the live reload URL (`<host>:<reloadPort>`) intact */
   const siteUrls = new RegExp(`https?:(\\\\?/){2}${RegExp.escape(site.host)}(?![\\w.-]|:\\d)`, 'g');
 
@@ -132,17 +130,16 @@ async function startProxy(url: string, options: LanAccessOptions, addReloadClien
     );
     upstream.on('error', (error) => {
       res.writeHead(502, { 'content-type': 'text/plain' });
-      res.end(`lanAccess(): ${proxyTarget} not reachable (${error.message})`);
+      res.end(`lan(): ${proxy} not reachable (${error.message})`);
     });
     req.pipe(upstream);
   });
 
   const activePort = await listen(server, port);
   if (activePort !== port) console.warn(`Port ${port} is taken, using ${activePort}`);
-  const shownPort = publicPort ?? activePort;
-  const shownLanIp = lanIp || getLanIp();
-  const lanUrl = `http://${shownLanIp ?? '<lan-ip>'}:${shownPort}`;
-  const qrCode = shownLanIp ? ['', ...renderUnicodeCompact(lanUrl, { border: 1 }).trimEnd().split('\n')] : [];
+  const lanIp = accessUrl ? undefined : getLanIp();
+  const lanUrl = accessUrl || `http://${lanIp ?? '<lan-ip>'}:${activePort}`;
+  const qrCode = accessUrl || lanIp ? ['', ...renderUnicodeCompact(lanUrl, { border: 1 }).trimEnd().split('\n')] : [];
   console.log(
     [
       `🤳 LAN Access   ${styleText('cyan', lanUrl)}`,

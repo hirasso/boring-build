@@ -21,15 +21,15 @@ import {
   type FSWatcher,
 } from 'node:fs';
 import { getBase } from './plugins/copy.ts';
-import { reloadPath } from './plugins/lan-access.ts';
+import { reloadPath } from './plugins/lan.ts';
 import { styles } from './styles.ts';
 
 export { copy } from './plugins/copy.ts';
 export type { CopyTarget } from './plugins/copy.ts';
 export { favicons } from './plugins/favicons.ts';
 export type { FaviconsOptions } from './plugins/favicons.ts';
-export { lanAccess } from './plugins/lan-access.ts';
-export type { LanAccessOptions } from './plugins/lan-access.ts';
+export { lan } from './plugins/lan.ts';
+export type { LanOptions } from './plugins/lan.ts';
 export { sass } from './plugins/sass.ts';
 export type { SassOptions } from './plugins/sass.ts';
 export { tailwindcss } from './plugins/tailwindcss.ts';
@@ -85,11 +85,11 @@ export type UserConfig = {
   splitting?: boolean;
   /** globs whose changes reload the browser, e.g. `**\/*.php` */
   refresh?: string | string[];
-  /** site URL: printed on start, proxied by `lanAccess()` */
+  /** site URL: printed on start, proxied by `lan()` */
   url?: string;
   /** live reload server port (default: random free one). With `url`: reached at `<url host>:<reloadPort>` */
   reloadPort?: number;
-  /** `tailwindcss()`, `lanAccess()`, `copy()`, `favicons()`, esbuild plugins (e.g. project build steps) */
+  /** `tailwindcss()`, `lan()`, `copy()`, `favicons()`, esbuild plugins (e.g. project build steps) */
   plugins?: PluginOption[];
   /** extra esbuild options, merged last */
   esbuild?: esbuild.BuildOptions;

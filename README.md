@@ -67,9 +67,9 @@ export default defineConfig({
 | `format` | `'esm'` | `'iife'` for classic scripts (older sites) |
 | `splitting` | on for `esm` | shared + dynamic-import chunks (`[name]-[hash].js`) |
 | `refresh` | | globs that reload the browser on change, e.g. `'**/*.php'` (`node_modules`, `vendor`, `outDir` ignored) |
-| `url` | | site URL: printed on start, proxied by `lanAccess()` |
+| `url` | | site URL: printed on start, proxied by `lan()` |
 | `reloadPort` | random | live reload server port. With `url`, the page connects to `<url protocol + host>:<reloadPort>` |
-| `plugins` | | `tailwindcss()`, `sass()`, `lanAccess()`, `copy()`, `favicons()`, esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]` |
+| `plugins` | | `tailwindcss()`, `sass()`, `lan()`, `copy()`, `favicons()`, esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]` |
 | `esbuild` | | extra esbuild options, merged last (`loader` and `define` are merged) |
 | `css.presetEnv` | | [`postcss-preset-env` options](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#options), e.g. `{ stage: 3 }` |
 | `css.postcss` | | pass in postcss plugins. The run after the bundler plugins' ones (e.g. tailwindcss), but before `postcss-preset-env`, wich is always last |
@@ -96,16 +96,15 @@ sass({ silenceDeprecations: ['import'], quietDeps: true });
 
 Options: sass' [compile options](https://sass-lang.com/documentation/js-api/interfaces/options/). `loadPaths` are added to `node_modules`; source maps follow esbuild's `sourcemap`.
 
-### `lanAccess(options)`
+### `lan(options)`
 
 Makes the site (`url`) reachable from phones and other devices on the LAN in watch mode, via a small proxy (with a QR code). Site URLs in responses and redirects point to the proxy, `secure` is stripped from cookies, CSP headers are dropped. Live reload works through the proxy too.
 
 | Option | Default | |
 | --- | --- | --- |
-| `proxyTarget` | `http://localhost` | plain-http server for `url` (Herd: `http://localhost:60`) |
-| `port` | `3000` | next free one if taken |
-| `lanIp` | detected | host LAN IP for the phone URL (wrong inside containers: pass it in) |
-| `publicPort` | | host port mapped to `port`, for the printed URLs (Docker) |
+| `proxy` | `http://localhost` | plain-http server for `url` (Herd: `http://localhost:60`) |
+| `port` | `3000` | port the proxy listens on, next free one if taken |
+| `accessUrl` | detected LAN IP + `port` | URL other devices open, printed with a QR code. Only for display. Wrong inside containers: pass in host LAN IP + the host port mapped to `port` |
 
 ### `copy(targets)`
 
@@ -171,7 +170,7 @@ Bundler hooks, besides `setup`: `postcss()` returns postcss plugins (run before 
 ### WordPress theme in DDEV, with LAN access
 
 ```js
-import { defineConfig, tailwindcss, lanAccess } from '@hirasso/esbuild-bundler';
+import { defineConfig, tailwindcss, lan } from '@hirasso/esbuild-bundler';
 
 export default defineConfig({
   input: ['resources/js/*.ts', 'resources/css/[!_]*.css'],
@@ -180,10 +179,9 @@ export default defineConfig({
   url: process.env.DDEV_PRIMARY_URL,
   plugins: [
     tailwindcss(),
-    lanAccess({
-      /** passed in by `just watch`: the container sees neither */
-      lanIp: process.env.LAN_IP,
-      publicPort: Number(process.env.PUBLIC_PORT) || undefined,
+    lan({
+      /** passed in by `just watch`: the container sees neither the host's LAN IP nor its mapped port */
+      accessUrl: process.env.LAN_URL,
     }),
   ],
 });
@@ -224,7 +222,7 @@ export default defineConfig({
   outDir: 'public/build',
   refresh: 'resources/views/**/*.php',
   url: 'https://my-site.test',
-  plugins: [lanAccess({ proxyTarget: 'http://localhost:60' })],
+  plugins: [lan({ proxyTarget: 'http://localhost:60' })],
 });
 ```
 
