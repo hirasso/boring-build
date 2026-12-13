@@ -6,6 +6,8 @@
 
 "No BS" bundler for sites whose HTML comes from a server. fixed-name bundles, live reload with CSS injection, LAN proxy for phones
 
+<img width="1642" height="1390" alt="CleanShot 2026-12-14 at 00 32 21" src="https://github.com/user-attachments/assets/cdc78b94-a26d-4ebd-8d5b-7b6a3a1b7b0e" />
+
 ## Features
 
 - Familiar API leaning on Vite
