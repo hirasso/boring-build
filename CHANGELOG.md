@@ -1,5 +1,19 @@
 # @hirasso/esbuild-bundler
 
+## 0.2.0
+
+### Minor Changes
+
+- 6acafe9: New `css` option: `css.presetEnv` (postcss-preset-env options) and `css.postcss` (postcss plugins, before postcss-preset-env)
+- 57fd3f7: Drop the hard `es2020` cap on the JS target: syntax is now lowered only as far as the project's browserslist requires
+- a952805: Use esbuild's default `resolveExtensions`. Add file loaders for `.ico`, `.otf`, `.mp4` and `.webm`
+- b8acf2e: Breaking: `lanAccess()` is now `lan()`. Options: `proxyTarget` → `proxy`; `lanIp` and `publicPort` → one `accessUrl` (e.g. `http://192.168.1.5:32771`, default: detected LAN IP + `port`)
+- d8a8c42: Breaking: Sass is now a plugin, `sass(options)`, taking sass' compile options (e.g. `quietDeps`, `silenceDeprecations`). Add `plugins: [sass()]` to keep compiling `.scss` files; without it they stop the build with a hint. Also compiles `.sass` files. New bundler hook `stylesheet` for other stylesheet languages
+
+### Patch Changes
+
+- 15939b5: CSS source maps follow esbuild's `sourcemap` option instead of the mode: `esbuild: { sourcemap: true }` in production now maps CSS to the original `.scss`/`.css` sources
+
 ## 0.1.4
 
 ### Patch Changes
