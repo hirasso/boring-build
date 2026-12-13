@@ -18,11 +18,13 @@ import {
   getBuildOptions,
   lanAccess,
   loadConfig,
+  sass,
   tailwindcss,
   watch,
   type BundlerPlugin,
 } from '../src/index.ts';
 import { importPeer } from '../src/peer.ts';
+import { SassString } from 'sass';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 /** inside the repo, so the fixture resolves `tailwindcss` from node_modules */
@@ -224,6 +226,7 @@ test('builds iife bundles and styles', async () => {
     input: ['src/main.js', 'src/style.scss', 'src/plain.css'],
     outDir: 'dist/iife',
     format: 'iife',
+    plugins: [sass()],
     esbuild: { logLevel: 'silent' },
   });
   assert.match(read('dist/iife/main.js'), /^"use strict";\(\(\)=>\{/);
@@ -233,9 +236,37 @@ test('builds iife bundles and styles', async () => {
 });
 
 test('CSS source maps follow `sourcemap`, also in production', async () => {
-  await build({ input: 'src/style.scss', outDir: 'dist/maps', esbuild: { sourcemap: true, logLevel: 'silent' } });
+  await build({
+    input: 'src/style.scss',
+    outDir: 'dist/maps',
+    plugins: [sass()],
+    esbuild: { sourcemap: true, logLevel: 'silent' },
+  });
   const { sources } = JSON.parse(read('dist/maps/style.css.map'));
   assert.ok(sources.some((source: string) => source.endsWith('_partial.scss')), sources.join());
+});
+
+test('sass(): options, loadPaths added to node_modules, .sass files', async () => {
+  writeFiles({
+    'src/options.scss': '@use "lib";\n@use "pkg/mixin";\n.a { color: lib.$color; border-color: brand(); }\n',
+    'src/lib/_lib.scss': '$color: blue;\n',
+    'node_modules/pkg/_mixin.scss': '.pkg { display: block; }\n',
+    'src/indented.sass': '.b\n  color: red\n',
+  });
+  await build({
+    input: ['src/options.scss', 'src/indented.sass'],
+    outDir: 'dist/sass',
+    plugins: [sass({ loadPaths: ['src/lib'], functions: { 'brand()': () => new SassString('green', { quotes: false }) } })],
+    esbuild: { logLevel: 'silent' },
+  });
+  assert.match(read('dist/sass/options.css'), /\.pkg\{display:block\}\.a\{color:#00f;border-color:green\}/);
+  assert.match(read('dist/sass/indented.css'), /\.b\{color:red\}/);
+});
+
+test('Sass files without sass(): hint', async () => {
+  await assert.rejects(build({ input: 'src/style.scss', outDir: 'dist/no-sass', esbuild: { logLevel: 'silent' } }), {
+    message: /Sass files need the sass\(\) plugin/,
+  });
 });
 
 test('splitting needs esm', async () => {
@@ -308,7 +339,7 @@ test('watch: css injection, reload, refresh, one reload client with splitting', 
   const watcher = await watch({
     input: ['src/{main,admin}.js', 'src/style.scss', 'src/tw.css'],
     outDir: 'dist/dev',
-    plugins: [tailwindcss()],
+    plugins: [sass(), tailwindcss()],
     refresh: '**/*.php',
     esbuild: { logLevel: 'silent' },
   });
@@ -340,7 +371,12 @@ test('watch: css injection, reload, refresh, one reload client with splitting', 
 
 test('watch: fixing a broken sass partial rebuilds', async () => {
   writeFiles({ 'src/broken.scss': '@use "broken-partial";\n', 'src/_broken-partial.scss': '.broken { color: }\n' });
-  const watcher = await watch({ input: 'src/broken.scss', outDir: 'dist/broken', esbuild: { logLevel: 'silent' } });
+  const watcher = await watch({
+    input: 'src/broken.scss',
+    outDir: 'dist/broken',
+    plugins: [sass()],
+    esbuild: { logLevel: 'silent' },
+  });
   try {
     const sse = await listen(watcher.reloadUrl);
     await new Promise((resolve) => setTimeout(resolve, 300));

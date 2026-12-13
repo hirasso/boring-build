@@ -50,8 +50,21 @@ export type BundlerPlugin = {
   setup?: (build: esbuild.PluginBuild) => void | Promise<void>;
   /** run before postcss-preset-env */
   postcss?: () => AcceptedPlugin[] | Promise<AcceptedPlugin[]>;
+  /** compile stylesheets matching `filter` to CSS, before the postcss plugins */
+  stylesheet?: {
+    filter: RegExp;
+    compile: (path: string, options: { sourcemap: boolean }) => Promise<CompiledStylesheet>;
+  };
   /** a proxy for `url` */
   devServer?: (env: DevServerEnv) => Promise<DevServer>;
+};
+
+export type CompiledStylesheet = {
+  css: string;
+  /** source map of `css`, if `sourcemap` is on */
+  map?: string | object;
+  /** imported files, rebuild on change */
+  watchFiles: string[];
 };
 
 /** Like Vite's: falsy values are skipped, arrays flattened */
@@ -141,8 +154,37 @@ export function tailwindcss(): BundlerPlugin {
   };
 }
 
+/** sass' compile options, minus the ones the bundler sets */
+export type SassOptions = Omit<import('sass').Options<'sync'>, 'sourceMap' | 'sourceMapIncludeSources'>;
+
 /**
- * Compile .scss files with dart-sass (loaded on the first one), run the plugins' postcss plugins
+ * Compile `.scss`/`.sass` files with dart-sass (loaded on the first one). `loadPaths` are added to `node_modules`
+ */
+export function sass(options: SassOptions = {}): BundlerPlugin {
+  return {
+    name: 'bundler:sass',
+    stylesheet: {
+      filter: /\.s[ac]ss$/,
+      async compile(path, { sourcemap }) {
+        const { compile } = await importPeer<typeof import('sass')>('sass', 'sass()');
+        const result = compile(path, {
+          ...options,
+          loadPaths: ['node_modules', ...(options.loadPaths ?? [])],
+          sourceMap: sourcemap,
+          sourceMapIncludeSources: true,
+        });
+        return {
+          css: result.css,
+          map: result.sourceMap,
+          watchFiles: result.loadedUrls.filter((url) => url.protocol === 'file:').map((url) => fileURLToPath(url)),
+        };
+      },
+    },
+  };
+}
+
+/**
+ * Compile stylesheets with the plugins' `stylesheet` hooks, run the plugins' postcss plugins
  * and postcss-preset-env on them and on plain .css. url() is resolved relative to the entry file
  */
 function stylesPlugin({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugin {
@@ -207,22 +249,20 @@ function stylesPlugin({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugin
         }),
       );
 
-      build.onLoad({ filter: /\.scss$/ }, (args) =>
-        load(args.path, async () => {
-          const sass = await importPeer<typeof import('sass')>('sass', '`.scss` files');
-          const result = sass.compile(args.path, {
-            loadPaths: ['node_modules'],
-            sourceMap: sourcemap,
-            sourceMapIncludeSources: true,
-          });
-          return process(
-            result.css,
-            args.path,
-            result.sourceMap ? { prev: result.sourceMap, inline: true } : false,
-            result.loadedUrls.filter((url) => url.protocol === 'file:').map((url) => fileURLToPath(url)),
-          );
-        }),
-      );
+      for (const { stylesheet } of plugins) {
+        if (!stylesheet) continue;
+        build.onLoad({ filter: stylesheet.filter }, (args) =>
+          load(args.path, async () => {
+            const { css, map, watchFiles } = await stylesheet.compile(args.path, { sourcemap });
+            return process(css, args.path, map ? { prev: map, inline: true } : false, watchFiles);
+          }),
+        );
+      }
+
+      /** reached only if no plugin compiled the file */
+      build.onLoad({ filter: /\.s[ac]ss$/ }, () => ({
+        errors: [{ text: 'Sass files need the sass() plugin: `plugins: [sass()]`' }],
+      }));
     },
   };
 }

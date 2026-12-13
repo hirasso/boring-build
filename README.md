@@ -14,8 +14,8 @@
 - No difference between dev and prod builds, except optimizations
 - `http`/`https`-agnostic ("just works")
 - Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`
-- Bundled first-party [plugins](#plugins): compile Tailwind CSS, access your site via LAN, generate favicons, copy static files
-- Automatic CSS and JS transpilation (sensible defaults, customizeable via `.browserslistrc`)
+- Bundled first-party [plugins](#plugins): compile Tailwind CSS and Sass, access your site via LAN, generate favicons, copy static files
+- Automatic CSS and JS transpilation (sensible defaults, customizable via `.browserslistrc`)
 
 ## Install
 
@@ -31,7 +31,7 @@ Optional features need their own packages. Missing ones stop the build with the 
 
 | Feature | Packages |
 | --- | --- |
-| `.scss` files (automatic) | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
+| `sass()` | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
 | `tailwindcss()` | `tailwindcss @tailwindcss/postcss` |
 | `favicons()` | `favilib` (pnpm: add `--allow-build=sharp`) |
 
@@ -69,7 +69,7 @@ export default defineConfig({
 | `refresh` | | globs that reload the browser on change, e.g. `'**/*.php'` (`node_modules`, `vendor`, `outDir` ignored) |
 | `url` | | site URL: printed on start, proxied by `lanAccess()` |
 | `reloadPort` | random | live reload server port. With `url`, the page connects to `<url protocol + host>:<reloadPort>` |
-| `plugins` | | `tailwindcss()`, `lanAccess()`, `copy()`, `favicons()`, esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]` |
+| `plugins` | | `tailwindcss()`, `sass()`, `lanAccess()`, `copy()`, `favicons()`, esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]` |
 | `esbuild` | | extra esbuild options, merged last (`loader` and `define` are merged) |
 
 Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in Vite.
@@ -83,6 +83,16 @@ Dev builds connect to the live reload server via a banner script. Only styleshee
 ### `tailwindcss()`
 
 Tailwind v4 via [`@tailwindcss/postcss`](https://github.com/tailwindlabs/tailwindcss/blob/main/packages/%40tailwindcss-postcss/README.md), then [`postcss-preset-env`](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#readme) for transpilation. Tailwind `@source` paths are automatically watched: new classes rebuild the CSS, also in new files.
+
+### `sass(options)`
+
+Compiles `.scss` and `.sass` files with [dart-sass](https://sass-lang.com/dart-sass/), then the postcss plugins and `postcss-preset-env`. Sass files without it stop the build with a hint.
+
+```js
+sass({ silenceDeprecations: ['import'], quietDeps: true });
+```
+
+Options: sass' [compile options](https://sass-lang.com/documentation/js-api/interfaces/options/). `loadPaths` are added to `node_modules`; source maps follow esbuild's `sourcemap`.
 
 ### `lanAccess(options)`
 
@@ -152,7 +162,7 @@ const buildInfo = {
 export default defineConfig({ /* … */ plugins: [buildInfo] });
 ```
 
-Bundler hooks, besides `setup`: `postcss()` returns postcss plugins (run before postcss-preset-env), `devServer({ url, addReloadClient })` starts a server in watch mode, e.g. a proxy (returns `{ stop() }`). Pages it serves get live reload from `/__bundler/reload`: route that to `addReloadClient(req, res)`.
+Bundler hooks, besides `setup`: `postcss()` returns postcss plugins (run before postcss-preset-env), `stylesheet: { filter, compile(path, { sourcemap }) }` compiles matching files to `{ css, map?, watchFiles }` (like `sass()`), `devServer({ url, addReloadClient })` starts a server in watch mode, e.g. a proxy (returns `{ stop() }`). Pages it serves get live reload from `/__bundler/reload`: route that to `addReloadClient(req, res)`.
 
 ## Example configs
 
@@ -184,6 +194,7 @@ export default defineConfig({
   input: ['resources/js/*.js', 'resources/css/[!_]*.scss'],
   outDir: 'web/app/themes/site/assets/dist',
   format: 'iife',
+  plugins: [sass()],
   refresh: ['web/app/themes/site/**/*.php'],
 });
 ```
@@ -199,6 +210,7 @@ export default defineConfig({
   refresh: '**/*.php',
   url: process.env.DDEV_PRIMARY_URL,
   reloadPort: process.env.DDEV_PRIMARY_URL ? 35729 : undefined,
+  plugins: [sass()],
 });
 ```
 
