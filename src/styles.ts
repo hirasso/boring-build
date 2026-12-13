@@ -4,13 +4,13 @@ import postcssPresetEnv from 'postcss-preset-env';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BundlerPlugin } from './index.ts';
+import type { BundlerPlugin, CssOptions } from './index.ts';
 
 /**
  * CSS pipeline, always on (not a user plugin): compile stylesheets with the plugins' `stylesheet` hooks, run the plugins' postcss plugins
- * and postcss-preset-env on them and on plain .css. url() is resolved relative to the entry file
+ * and postcss-preset-env on them and on plain .css. url() is resolved relative to the entry file. `*.module.*`: CSS Modules
  */
-export function styles({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugin {
+export function styles({ plugins, css = {} }: { plugins: BundlerPlugin[]; css?: CssOptions }): esbuild.Plugin {
   return {
     name: 'bundler:styles',
     async setup(build) {
@@ -18,7 +18,8 @@ export function styles({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugi
       const sourcemap = !!build.initialOptions.sourcemap;
       const processor = postcss([
         ...(await Promise.all(plugins.map(async (plugin) => plugin.postcss?.() ?? []))).flat(),
-        postcssPresetEnv(),
+        ...(css.postcss ?? []),
+        postcssPresetEnv(css.presetEnv),
       ]);
 
       const outDir = resolve(build.initialOptions.outdir ?? '.');
@@ -40,7 +41,8 @@ export function styles({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugi
           if (message.type === 'dependency' && !isOutput(message.file)) watchFiles.push(message.file);
           if (message.type === 'dir-dependency' && !isOutput(message.dir)) watchDirs.push(message.dir);
         }
-        return { contents: result.css, loader: 'css', resolveDir: dirname(path), watchFiles, watchDirs };
+        const loader = /\.module\.[^./]+$/.test(path) ? 'local-css' : 'css';
+        return { contents: result.css, loader, resolveDir: dirname(path), watchFiles, watchDirs };
       };
 
       /**

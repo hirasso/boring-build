@@ -263,6 +263,41 @@ test('sass(): options, loadPaths added to node_modules, .sass files', async () =
   assert.match(read('dist/sass/indented.css'), /\.b\{color:red\}/);
 });
 
+test('css: presetEnv options, postcss plugins before postcss-preset-env', async () => {
+  await build({
+    input: 'src/plain.css',
+    outDir: 'dist/css-options',
+    css: {
+      presetEnv: { features: { 'logical-properties-and-values': false } },
+      /** for Safari 13, postcss-preset-env expands `inset` and (if enabled) `inset-block` */
+      postcss: [{ postcssPlugin: 'add', Rule: (rule) => void rule.append({ prop: 'inset', value: '1px' }, { prop: 'inset-block', value: '2px' }) }],
+    },
+    esbuild: { logLevel: 'silent' },
+  });
+  const css = read('dist/css-options/plain.css');
+  assert.match(css, /left:1px/);
+  assert.match(css, /inset-block:2px/);
+  assert.doesNotMatch(css, /top:2px/);
+});
+
+test('*.module.css and *.module.scss are CSS Modules', async () => {
+  writeFiles({
+    'src/modules.js': "import a from './a.module.css';\nimport b from './b.module.scss';\nconsole.log(a.box, b.item);\n",
+    'src/a.module.css': '.box { color: red; }\n',
+    'src/b.module.scss': '.item { color: blue; }\n',
+  });
+  await build({
+    input: 'src/modules.js',
+    outDir: 'dist/modules',
+    plugins: [sass()],
+    /** minify shortens the class names */
+    esbuild: { minify: false, logLevel: 'silent' },
+  });
+  assert.match(read('dist/modules/modules.css'), /\.a_box \{/);
+  assert.match(read('dist/modules/modules.css'), /\.b_module_item \{/);
+  assert.match(read('dist/modules/modules.js'), /"a_box"/);
+});
+
 test('Sass files without sass(): hint', async () => {
   await assert.rejects(build({ input: 'src/style.scss', outDir: 'dist/no-sass', esbuild: { logLevel: 'silent' } }), {
     message: /Sass files need the sass\(\) plugin/,

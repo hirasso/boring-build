@@ -71,6 +71,8 @@ export default defineConfig({
 | `reloadPort` | random | live reload server port. With `url`, the page connects to `<url protocol + host>:<reloadPort>` |
 | `plugins` | | `tailwindcss()`, `sass()`, `lanAccess()`, `copy()`, `favicons()`, esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]` |
 | `esbuild` | | extra esbuild options, merged last (`loader` and `define` are merged) |
+| `css.presetEnv` | | [`postcss-preset-env` options](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#options), e.g. `{ stage: 3 }` |
+| `css.postcss` | | pass in postcss plugins. The run after the bundler plugins' ones (e.g. tailwindcss), but before `postcss-preset-env`, wich is always last |
 
 Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in Vite.
 

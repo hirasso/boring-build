@@ -2,6 +2,7 @@
 /// <reference types="node" preserve="true" />
 import * as esbuild from 'esbuild';
 import type { AcceptedPlugin } from 'postcss';
+import type { pluginOptions as PresetEnvOptions } from 'postcss-preset-env';
 import browserslist from 'browserslist';
 import { resolveToEsbuildTarget } from 'esbuild-plugin-browserslist';
 import http from 'node:http';
@@ -92,6 +93,14 @@ export type UserConfig = {
   plugins?: PluginOption[];
   /** extra esbuild options, merged last */
   esbuild?: esbuild.BuildOptions;
+  css?: CssOptions;
+};
+
+export type CssOptions = {
+  /** postcss-preset-env options */
+  presetEnv?: PresetEnvOptions;
+  /** postcss plugins, run after the bundler plugins' ones, before postcss-preset-env */
+  postcss?: AcceptedPlugin[];
 };
 
 /** `serve`: watch mode, `build`: production build */
@@ -216,7 +225,7 @@ export function getBuildOptions(
       'import.meta.env.PROD': String(isProduction),
     },
     plugins: [
-      styles({ plugins }),
+      styles({ plugins, css: config.css }),
       ...plugins.filter((plugin): plugin is esbuild.Plugin => !!plugin.setup),
       ...internalPlugins,
     ],
