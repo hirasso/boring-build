@@ -145,10 +145,12 @@ export function tailwindcss(): BundlerPlugin {
  * Compile .scss files with dart-sass (loaded on the first one), run the plugins' postcss plugins
  * and postcss-preset-env on them and on plain .css. url() is resolved relative to the entry file
  */
-function stylesPlugin({ isProduction, plugins }: { isProduction: boolean; plugins: BundlerPlugin[] }): esbuild.Plugin {
+function stylesPlugin({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugin {
   return {
     name: 'bundler:styles',
     async setup(build) {
+      /** esbuild only maps to the CSS it receives: the original sources need inline maps from here */
+      const sourcemap = !!build.initialOptions.sourcemap;
       const processor = postcss([
         ...(await Promise.all(plugins.map(async (plugin) => plugin.postcss?.() ?? []))).flat(),
         postcssPresetEnv(),
@@ -200,7 +202,7 @@ function stylesPlugin({ isProduction, plugins }: { isProduction: boolean; plugin
 
       build.onLoad({ filter: /\.css$/ }, (args) =>
         load(args.path, () => {
-          const map = isProduction ? false : { inline: true, sourcesContent: true };
+          const map = sourcemap && { inline: true, sourcesContent: true };
           return process(readFileSync(args.path, 'utf8'), args.path, map);
         }),
       );
@@ -210,7 +212,7 @@ function stylesPlugin({ isProduction, plugins }: { isProduction: boolean; plugin
           const sass = await importPeer<typeof import('sass')>('sass', '`.scss` files');
           const result = sass.compile(args.path, {
             loadPaths: ['node_modules'],
-            sourceMap: !isProduction,
+            sourceMap: sourcemap,
             sourceMapIncludeSources: true,
           });
           return process(
@@ -298,7 +300,7 @@ export function getBuildOptions(
       'import.meta.env.PROD': String(isProduction),
     },
     plugins: [
-      stylesPlugin({ isProduction, plugins }),
+      stylesPlugin({ plugins }),
       ...plugins.filter((plugin): plugin is esbuild.Plugin => !!plugin.setup),
       ...internalPlugins,
     ],

@@ -232,6 +232,12 @@ test('builds iife bundles and styles', async () => {
   assert.match(read('dist/iife/plain.css'), /top:0/);
 });
 
+test('CSS source maps follow `sourcemap`, also in production', async () => {
+  await build({ input: 'src/style.scss', outDir: 'dist/maps', esbuild: { sourcemap: true, logLevel: 'silent' } });
+  const { sources } = JSON.parse(read('dist/maps/style.css.map'));
+  assert.ok(sources.some((source: string) => source.endsWith('_partial.scss')), sources.join());
+});
+
 test('splitting needs esm', async () => {
   await assert.rejects(build({ input: 'src/main.js', outDir: 'dist/x', format: 'iife', splitting: true }), /format: "esm"/);
 });
