@@ -10,7 +10,7 @@ export type SassOptions = Omit<import('sass').Options<'sync'>, 'sourceMap' | 'so
  */
 export function sass(options: SassOptions = {}): BundlerPlugin {
   return {
-    name: 'bundler:sass',
+    name: 'boring:sass',
     stylesheet: {
       filter: /\.s[ac]ss$/,
       async compile(path, { sourcemap }) {

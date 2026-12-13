@@ -77,11 +77,11 @@ after(() => {
 
 test('loads a .mts config file, function form gets command and mode', async () => {
   writeFiles({
-    'bundler.config.mts': "export default ({ command, mode }) => ({ input: 'src/main.js', outDir: `${command}-${mode}` });\n",
+    'boring.config.mts': "export default ({ command, mode }) => ({ input: 'src/main.js', outDir: `${command}-${mode}` });\n",
   });
   assert.equal((await loadConfig('production')).outDir, 'build-production');
   assert.equal((await loadConfig('development')).outDir, 'serve-development');
-  rmSync(join(dir, 'bundler.config.mts'));
+  rmSync(join(dir, 'boring.config.mts'));
 });
 
 test('explains TypeScript syntax Node cannot strip, rethrows other import errors', async () => {
@@ -117,18 +117,18 @@ test('loads .env files like Vite: mode and local ones win, set variables win ove
 
 test('loads a .ts config file', async () => {
   writeFiles({
-    'bundler.config.ts': "const outDir: string = 'out';\nexport default { input: 'src/main.js', outDir };\n",
+    'boring.config.ts': "const outDir: string = 'out';\nexport default { input: 'src/main.js', outDir };\n",
   });
   assert.equal((await loadConfig('development')).outDir, 'out');
-  rmSync(join(dir, 'bundler.config.ts'));
+  rmSync(join(dir, 'boring.config.ts'));
 });
 
 test('defineConfig returns the config, loadConfig without a config file throws', async () => {
   const config = { input: 'src/main.js', outDir: 'x' };
   assert.equal(defineConfig(config), config);
-  await assert.rejects(loadConfig('production'), /No config file found \(bundler\.config\.ts, /);
+  await assert.rejects(loadConfig('production'), /No config file found \(boring\.config\.ts, /);
   await assert.rejects(loadConfig('production', 'missing.ts'), /No config file found \(missing\.ts\)/);
-  await assert.rejects(loadConfig('production', 'bundler.config.mjs'), /Config file must be \.ts or \.mts: bundler\.config\.mjs/);
+  await assert.rejects(loadConfig('production', 'boring.config.mjs'), /Config file must be \.ts or \.mts: boring\.config\.mjs/);
 });
 
 test('getBuildOptions: no entries, extra esbuild plugins go last', () => {
@@ -734,11 +734,11 @@ async function getCliResult(...args: string[]) {
 test('cli: help, usage errors, build', async () => {
   const help = await getCliResult('-h');
   assert.equal(help.code, 0);
-  assert.match(help.output, /^Usage: bundler/);
+  assert.match(help.output, /^Usage: boring/);
   for (const args of [['--nope'], ['nope']]) {
     const { code, output } = await getCliResult(...args);
     assert.equal(code, 1);
-    assert.match(output, /Usage: bundler/);
+    assert.match(output, /Usage: boring/);
   }
   assert.deepEqual(await getCliResult('build', '-c', 'missing.ts'), { code: 1, output: 'No config file found (missing.ts)\n' });
 
@@ -756,7 +756,7 @@ test('cli: dev builds for production on exit, exits 1 if that fails', async () =
     "  if (mode === 'production' && process.env.BUNDLER_TEST_FAIL === 'kill') process.kill(process.pid, 'SIGKILL');\n" +
     "  return { input: 'src/lazy.js', outDir: 'dist/cli-dev', esbuild: { logLevel: 'silent' } };\n};\n";
   /** default config file for the passing run, to cover both ways of finding the config */
-  writeFiles({ 'bundler.config.ts': config, 'dev.config.ts': config });
+  writeFiles({ 'boring.config.ts': config, 'dev.config.ts': config });
   for (const [fail, args, expected] of [['', [], 0], ['throw', ['-c', 'dev.config.ts'], 1], ['kill', ['-c', 'dev.config.ts'], 1]] as const) {
     rmSync(join(dir, 'dist/cli-dev'), { recursive: true, force: true });
     const child = cli([...args], { BUNDLER_TEST_FAIL: fail });
@@ -772,5 +772,5 @@ test('cli: dev builds for production on exit, exits 1 if that fails', async () =
     assert.equal(code, expected);
     if (!fail) assert.doesNotMatch(read('dist/cli-dev/lazy.js'), /__bundlerLiveReload/);
   }
-  rmSync(join(dir, 'bundler.config.ts'));
+  rmSync(join(dir, 'boring.config.ts'));
 });

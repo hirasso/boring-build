@@ -20,7 +20,7 @@ export type LanOptions = {
  */
 export function lan(options: LanOptions = {}): BundlerPlugin {
   return {
-    name: 'bundler:lan',
+    name: 'boring:lan',
     async devServer({ url, addReloadClient }) {
       if (!url) throw new Error('lan() needs `url`');
       const server = await startProxy(url, options, addReloadClient);

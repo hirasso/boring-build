@@ -24,7 +24,7 @@ export function getBase(src: string) {
  */
 export function copy(targets: CopyTarget[]): BundlerPlugin {
   return {
-    name: 'bundler:copy',
+    name: 'boring:copy',
     setup(build) {
       const outDir = build.initialOptions.outdir ?? '.';
       for (const { src, dest } of targets) {

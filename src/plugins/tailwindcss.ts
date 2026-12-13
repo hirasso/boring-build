@@ -6,7 +6,7 @@ import { importPeer } from '../peer.ts';
  */
 export function tailwindcss(): BundlerPlugin {
   return {
-    name: 'bundler:tailwindcss',
+    name: 'boring:tailwindcss',
     async postcss() {
       const packages = ['@tailwindcss/postcss', 'tailwindcss'];
       return [(await importPeer('@tailwindcss/postcss', 'tailwindcss()', packages)).default()];

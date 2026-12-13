@@ -1,5 +1,5 @@
 {
-  "name": "@hirasso/esbuild-bundler",
+  "name": "boring-bundler",
   "version": "0.2.0",
   "description": "esbuild for sites whose HTML comes from a server: fixed-name bundles, live reload with CSS injection, LAN proxy for phones",
   "keywords": [
@@ -14,7 +14,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hirasso/esbuild-bundler.git"
+    "url": "git+https://github.com/hirasso/boring-bundler.git"
   },
   "type": "module",
   "exports": {
@@ -24,7 +24,7 @@
     }
   },
   "bin": {
-    "bundler": "./dist/cli.js"
+    "boring": "./dist/cli.js"
   },
   "files": [
     "dist"

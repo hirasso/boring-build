@@ -12,7 +12,7 @@ import type { BundlerPlugin, CssOptions } from './index.ts';
  */
 export function styles({ plugins, css = {} }: { plugins: BundlerPlugin[]; css?: CssOptions }): esbuild.Plugin {
   return {
-    name: 'bundler:styles',
+    name: 'boring:styles',
     async setup(build) {
       /** esbuild only maps to the CSS it receives: the original sources need inline maps from here */
       const sourcemap = !!build.initialOptions.sourcemap;

@@ -7,7 +7,7 @@ pnpm add -D tailwindcss @tailwindcss/postcss
 ```
 
 ```js
-import { defineConfig, tailwindcss } from '@hirasso/esbuild-bundler';
+import { defineConfig, tailwindcss } from 'boring-bundler';
 
 export default defineConfig({
   input: ['resources/js/*.ts', 'resources/css/[!_]*.css'],

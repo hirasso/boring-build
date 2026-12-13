@@ -1,8 +1,8 @@
-# @hirasso/esbuild-bundler
+# boring-bundler
 
-[![Latest Version on npm](https://img.shields.io/npm/v/@hirasso/esbuild-bundler.svg?color=3ef09d)](https://www.npmjs.com/package/@hirasso/esbuild-bundler)
-[![Test Status](https://img.shields.io/github/actions/workflow/status/hirasso/esbuild-bundler/tests.yml?label=tests&color=3ef09d)](https://github.com/hirasso/esbuild-bundler/actions/workflows/tests.yml)
-[![Test Coverage](https://img.shields.io/badge/coverage-100%25-3ef09d)](https://github.com/hirasso/esbuild-bundler/actions/workflows/tests.yml)
+[![Latest Version on npm](https://img.shields.io/npm/v/boring-bundler.svg?color=3ef09d)](https://www.npmjs.com/package/boring-bundler)
+[![Test Status](https://img.shields.io/github/actions/workflow/status/hirasso/boring-bundler/tests.yml?label=tests&color=3ef09d)](https://github.com/hirasso/boring-bundler/actions/workflows/tests.yml)
+[![Test Coverage](https://img.shields.io/badge/coverage-100%25-3ef09d)](https://github.com/hirasso/boring-bundler/actions/workflows/tests.yml)
 
 "No BS" bundler for sites whose HTML comes from a server. fixed-name bundles, live reload with CSS injection, LAN proxy for phones
 
@@ -20,7 +20,7 @@
 ## Install
 
 ```sh
-pnpm add -D @hirasso/esbuild-bundler --allow-build=esbuild
+pnpm add -D boring-bundler --allow-build=esbuild
 ```
 
 `--allow-build` saves pnpm's build script decision to `pnpm-workspace.yaml`, else pnpm stops and asks.
@@ -38,15 +38,15 @@ Optional features need their own packages. Missing ones stop the build with the 
 ## Usage
 
 ```sh
-bundler          # watch mode with live reload; production build on exit (Ctrl+C)
-bundler build    # build once, minified
-bundler --config path/to/bundler.config.ts
+boring           # watch mode with live reload; production build on exit (Ctrl+C)
+boring build     # build once, minified
+boring --config path/to/boring.config.ts
 ```
 
-Config: `bundler.config.ts` in the cwd (`bundler.config.mts` if your `package.json` has no `"type": "module"`). Node only strips types: use `import type` for types and no enums or namespaces. `.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local` in the cwd are loaded into `process.env` first, like in Vite: later files win, variables already set win over all.
+Config: `boring.config.ts` in the cwd (`boring.config.mts` if your `package.json` has no `"type": "module"`). Node only strips types: use `import type` for types and no enums or namespaces. `.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local` in the cwd are loaded into `process.env` first, like in Vite: later files win, variables already set win over all.
 
 ```js
-import { defineConfig, tailwindcss } from '@hirasso/esbuild-bundler';
+import { defineConfig, tailwindcss } from 'boring-bundler';
 
 export default defineConfig({
   input: ['resources/js/*.ts', 'resources/css/[!_]*.css'],
@@ -129,7 +129,7 @@ Dev builds connect to the live reload server via a banner script. Only styleshee
 ### WordPress theme in DDEV, with LAN access
 
 ```js
-import { defineConfig, tailwindcss, lan } from '@hirasso/esbuild-bundler';
+import { defineConfig, tailwindcss, lan } from 'boring-bundler';
 
 export default defineConfig({
   input: ['resources/js/*.ts', 'resources/css/[!_]*.css'],

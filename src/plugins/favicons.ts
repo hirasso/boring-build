@@ -23,7 +23,7 @@ export type FaviconsOptions = {
  */
 export function favicons(options: FaviconsOptions): BundlerPlugin {
   return {
-    name: 'bundler:favicons',
+    name: 'boring:favicons',
     setup(build) {
       const outDir = build.initialOptions.outdir ?? '.';
       /** settled right away: a rejection before onEnd would crash the process */

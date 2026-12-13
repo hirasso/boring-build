@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 
 /**
- * bundler [--config <file>]         watch mode with live reload, production build on exit
- * bundler build [--config <file>]   build once, minified
+ * boring [--config <file>]         watch mode with live reload, production build on exit
+ * boring build [--config <file>]   build once, minified
  */
 
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { build, loadConfig, watch } from './index.ts';
 
-const usage = `Usage: bundler [dev|build] [--config <file>]
+const usage = `Usage: boring [dev|build] [--config <file>]
 
   dev (default)   watch mode with live reload, production build on exit
   build           build once, minified
-  -c, --config    .ts or .mts config file (default: bundler.config.{ts,mts} in the cwd)
+  -c, --config    .ts or .mts config file (default: boring.config.{ts,mts} in the cwd)
   -h, --help      show this help`;
 
 let parsed;

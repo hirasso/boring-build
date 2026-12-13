@@ -108,14 +108,14 @@ export type ConfigEnv = { command: 'serve' | 'build'; mode: Mode };
 export type UserConfigExport = UserConfig | ((env: ConfigEnv) => UserConfig | Promise<UserConfig>);
 
 /**
- * Type helper for `bundler.config.{mjs,ts}`
+ * Type helper for `boring.config.{ts,mts}`
  */
 export function defineConfig<T extends UserConfigExport>(config: T): T {
   return config;
 }
 
 /** `.mts` is ESM even in packages without `"type": "module"` */
-export const configFiles = ['bundler.config.ts', 'bundler.config.mts'];
+export const configFiles = ['boring.config.ts', 'boring.config.mts'];
 
 /**
  * Load `.env`, `.env.local`, `.env.[mode]`, `.env.[mode].local` from the cwd into `process.env`, later files win.
@@ -371,7 +371,7 @@ export async function watch(config: UserConfig) {
       });
 
   const reloadPlugin: esbuild.Plugin = {
-    name: 'bundler:reload',
+    name: 'boring:reload',
     setup(build) {
       build.initialOptions.metafile = true;
       build.onStart(() => {

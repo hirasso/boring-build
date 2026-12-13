@@ -1,4 +1,4 @@
-# @hirasso/esbuild-bundler
+# boring-bundler
 
 ## 0.2.0
 
