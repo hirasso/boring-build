@@ -2,7 +2,7 @@ import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { styleText } from 'node:util';
 import { renderUnicodeCompact } from 'uqr';
-import type { BundlerPlugin, DevServerEnv } from './index.ts';
+import type { BundlerPlugin, DevServerEnv } from '../index.ts';
 
 export const reloadPath = '/__bundler/reload';
 

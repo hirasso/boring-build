@@ -1,15 +1,14 @@
 /** node globals (`process`) in config files without installing @types/node; TS 6 defaults `types` to [] */
 /// <reference types="node" preserve="true" />
 import * as esbuild from 'esbuild';
-import postcss, { type AcceptedPlugin, type ProcessOptions } from 'postcss';
-import postcssPresetEnv from 'postcss-preset-env';
+import type { AcceptedPlugin } from 'postcss';
 import browserslist from 'browserslist';
 import { resolveToEsbuildTarget } from 'esbuild-plugin-browserslist';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { parseEnv, styleText } from 'node:util';
-import { basename, dirname, extname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { basename, extname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -17,19 +16,22 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
   watch as watchFs,
   type FSWatcher,
 } from 'node:fs';
-import { importPeer } from './peer.ts';
-import { getBase } from './assets.ts';
+import { getBase } from './plugins/copy.ts';
+import { reloadPath } from './plugins/lan-access.ts';
+import { styles } from './styles.ts';
 
-import { reloadPath } from './lan.ts';
-
-export { lanAccess } from './lan.ts';
-export type { LanAccessOptions } from './lan.ts';
-export { copy, favicons } from './assets.ts';
-export type { CopyTarget, FaviconsOptions } from './assets.ts';
+export { copy } from './plugins/copy.ts';
+export type { CopyTarget } from './plugins/copy.ts';
+export { favicons } from './plugins/favicons.ts';
+export type { FaviconsOptions } from './plugins/favicons.ts';
+export { lanAccess } from './plugins/lan-access.ts';
+export type { LanAccessOptions } from './plugins/lan-access.ts';
+export { sass } from './plugins/sass.ts';
+export type { SassOptions } from './plugins/sass.ts';
+export { tailwindcss } from './plugins/tailwindcss.ts';
 
 export type Mode = 'development' | 'production';
 
@@ -141,132 +143,6 @@ export async function loadConfig(mode: Mode, file?: string): Promise<UserConfig>
   return typeof config === 'function' ? config({ command, mode }) : config;
 }
 
-/**
- * Tailwind v4 via `@tailwindcss/postcss`. `@source` templates are watched: new classes rebuild the CSS
- */
-export function tailwindcss(): BundlerPlugin {
-  return {
-    name: 'bundler:tailwindcss',
-    async postcss() {
-      const packages = ['@tailwindcss/postcss', 'tailwindcss'];
-      return [(await importPeer('@tailwindcss/postcss', 'tailwindcss()', packages)).default()];
-    },
-  };
-}
-
-/** sass' compile options, minus the ones the bundler sets */
-export type SassOptions = Omit<import('sass').Options<'sync'>, 'sourceMap' | 'sourceMapIncludeSources'>;
-
-/**
- * Compile `.scss`/`.sass` files with dart-sass (loaded on the first one). `loadPaths` are added to `node_modules`
- */
-export function sass(options: SassOptions = {}): BundlerPlugin {
-  return {
-    name: 'bundler:sass',
-    stylesheet: {
-      filter: /\.s[ac]ss$/,
-      async compile(path, { sourcemap }) {
-        const { compile } = await importPeer<typeof import('sass')>('sass', 'sass()');
-        const result = compile(path, {
-          ...options,
-          loadPaths: ['node_modules', ...(options.loadPaths ?? [])],
-          sourceMap: sourcemap,
-          sourceMapIncludeSources: true,
-        });
-        return {
-          css: result.css,
-          map: result.sourceMap,
-          watchFiles: result.loadedUrls.filter((url) => url.protocol === 'file:').map((url) => fileURLToPath(url)),
-        };
-      },
-    },
-  };
-}
-
-/**
- * Compile stylesheets with the plugins' `stylesheet` hooks, run the plugins' postcss plugins
- * and postcss-preset-env on them and on plain .css. url() is resolved relative to the entry file
- */
-function stylesPlugin({ plugins }: { plugins: BundlerPlugin[] }): esbuild.Plugin {
-  return {
-    name: 'bundler:styles',
-    async setup(build) {
-      /** esbuild only maps to the CSS it receives: the original sources need inline maps from here */
-      const sourcemap = !!build.initialOptions.sourcemap;
-      const processor = postcss([
-        ...(await Promise.all(plugins.map(async (plugin) => plugin.postcss?.() ?? []))).flat(),
-        postcssPresetEnv(),
-      ]);
-
-      const outDir = resolve(build.initialOptions.outdir ?? '.');
-      const isOutput = (path: string) => path === outDir || path.startsWith(`${outDir}${sep}`);
-
-      const process = async (
-        css: string,
-        path: string,
-        map: ProcessOptions['map'],
-        watchFiles: string[] = [],
-      ): Promise<esbuild.OnLoadResult & { watchFiles: string[] }> => {
-        const result = await processor.process(css, { from: path, to: path, map });
-        /**
-         * Tailwind's `@source` files: esbuild then rebuilds on template changes, new files included.
-         * Not the build output (Tailwind scans it unless gitignored): each rebuild would trigger the next
-         */
-        const watchDirs = [];
-        for (const message of result.messages) {
-          if (message.type === 'dependency' && !isOutput(message.file)) watchFiles.push(message.file);
-          if (message.type === 'dir-dependency' && !isOutput(message.dir)) watchDirs.push(message.dir);
-        }
-        return { contents: result.css, loader: 'css', resolveDir: dirname(path), watchFiles, watchDirs };
-      };
-
-      /**
-       * esbuild snapshots watched files only after onLoad returns: a change while loading would be lost.
-       * Load again if one changed in the meantime
-       */
-      const load = async (path: string, getResult: () => ReturnType<typeof process>) => {
-        for (let attempt = 1; ; attempt++) {
-          /** Linux mtimes come from a coarse clock, up to one 10ms tick behind Date.now() */
-          const start = Date.now() - 10;
-          try {
-            const result = await getResult();
-            const files = [path, ...result.watchFiles];
-            const isStale = files.some((file) => (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0) >= start);
-            if (!isStale || attempt === 3) return result;
-          } catch (error) {
-            /** sass errors: watch the broken file, else fixing a partial wouldn't rebuild */
-            const url: unknown = (error as { span?: { url?: unknown } }).span?.url;
-            const watchFiles = url instanceof URL && url.protocol === 'file:' ? [fileURLToPath(url)] : [];
-            return { errors: [{ text: error instanceof Error ? error.message : String(error) }], watchFiles };
-          }
-        }
-      };
-
-      build.onLoad({ filter: /\.css$/ }, (args) =>
-        load(args.path, () => {
-          const map = sourcemap && { inline: true, sourcesContent: true };
-          return process(readFileSync(args.path, 'utf8'), args.path, map);
-        }),
-      );
-
-      for (const { stylesheet } of plugins) {
-        if (!stylesheet) continue;
-        build.onLoad({ filter: stylesheet.filter }, (args) =>
-          load(args.path, async () => {
-            const { css, map, watchFiles } = await stylesheet.compile(args.path, { sourcemap });
-            return process(css, args.path, map ? { prev: map, inline: true } : false, watchFiles);
-          }),
-        );
-      }
-
-      /** reached only if no plugin compiled the file */
-      build.onLoad({ filter: /\.s[ac]ss$/ }, () => ({
-        errors: [{ text: 'Sass files need the sass() plugin: `plugins: [sass()]`' }],
-      }));
-    },
-  };
-}
-
 /* node:coverage disable */
 /**
  * Runs in the browser (injected as a banner in dev builds)
@@ -340,7 +216,7 @@ export function getBuildOptions(
       'import.meta.env.PROD': String(isProduction),
     },
     plugins: [
-      stylesPlugin({ plugins }),
+      styles({ plugins }),
       ...plugins.filter((plugin): plugin is esbuild.Plugin => !!plugin.setup),
       ...internalPlugins,
     ],
