@@ -8,15 +8,6 @@
 
 <img width="2642" height="1848" alt="CleanShot 2026-12-14 at 00 33 07" src="https://github.com/user-attachments/assets/b13ab07e-03c2-4454-bb01-db02070c2b7d" />
 
-- [Features](#features)
-- [Install](#install)
-- [Usage](#usage)
-- [Config](#config) ([examples](docs/examples.md))
-- [Options](#options)
-- [Plugins](#plugins)
-- [Notes](#notes)
-- [Development](#development)
-
 ## Features
 
 - Familiar API leaning on Vite
