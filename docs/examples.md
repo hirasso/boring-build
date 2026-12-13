@@ -55,3 +55,37 @@ export default defineConfig({
   plugins: [sass()],
 });
 ```
+
+## Config as a function
+
+`defineConfig` also takes a function. `command`: `serve` (watch mode) or `build`, `mode`: `development` or `production`.
+
+```js
+import { defineConfig, favicons } from 'boring-bundler';
+
+export default defineConfig(({ command }) => ({
+  input: 'src/*.ts',
+  outDir: 'public/build',
+  esbuild: { drop: command === 'build' ? ['console'] : [] },
+  plugins: [command === 'build' && favicons({ src: 'src/icon.svg', name: 'My Site' })],
+}));
+```
+
+## Environment variables
+
+`.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local` in the cwd are loaded into `process.env` before the config, like in Vite. Later files win, variables already set win over all.
+
+```sh
+# .env.local
+SITE_URL=https://my-site.test
+```
+
+```js
+import { defineConfig } from 'boring-bundler';
+
+export default defineConfig({
+  input: 'src/*.ts',
+  outDir: 'public/build',
+  url: process.env.SITE_URL,
+});
+```

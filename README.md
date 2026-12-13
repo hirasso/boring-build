@@ -4,15 +4,24 @@
 [![Test Status](https://img.shields.io/github/actions/workflow/status/hirasso/boring-bundler/tests.yml?label=tests&color=3ef09d)](https://github.com/hirasso/boring-bundler/actions/workflows/tests.yml)
 [![Test Coverage](https://img.shields.io/badge/coverage-100%25-3ef09d)](https://github.com/hirasso/boring-bundler/actions/workflows/tests.yml)
 
-"No BS" bundler for sites whose HTML comes from a server. fixed-name bundles, live reload with CSS injection, LAN proxy for phones
+"No BS" bundler for sites whose HTML comes from a server. Fixed-name bundles, live reload with CSS injection, LAN proxy for phones.
 
 <img width="2642" height="1848" alt="CleanShot 2026-12-14 at 00 33 07" src="https://github.com/user-attachments/assets/b13ab07e-03c2-4454-bb01-db02070c2b7d" />
+
+- [Features](#features)
+- [Install](#install)
+- [Usage](#usage)
+- [Config](#config) ([examples](docs/examples.md))
+- [Options](#options)
+- [Plugins](#plugins)
+- [Notes](#notes)
+- [Development](#development)
 
 ## Features
 
 - Familiar API leaning on Vite
 - Live reload with CSS injection
-- No "is the dev server running?" dance, like with Vite
+- No "is the dev server running?" dance (unlike Vite)
 - No difference between dev and prod builds, except optimizations
 - `http`/`https`-agnostic ("just works")
 - Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`
@@ -22,42 +31,35 @@
 ## Install
 
 ```sh
+npm i -D boring-bundler
 pnpm add -D boring-bundler --allow-build=esbuild
+yarn add -D boring-bundler
+bun add -d boring-bundler
 ```
-
-`--allow-build` saves pnpm's build script decision to `pnpm-workspace.yaml`, else pnpm stops and asks.
-
-Node: see `engines` in `package.json`. Targets come from the project's browserslist config.
-
-Optional features need their own packages. Missing ones stop the build with the exact install command:
-
-| Feature | Packages |
-| --- | --- |
-| [`sass()`](docs/plugins/sass.md) | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
-| [`tailwindcss()`](docs/plugins/tailwindcss.md) | `tailwindcss @tailwindcss/postcss` |
-| [`favicons()`](docs/plugins/favicons.md) | `favilib` (pnpm: add `--allow-build=sharp`) |
 
 ## Usage
 
 ```sh
-boring           # watch mode with live reload; production build on exit (Ctrl+C)
+boring           # watch mode with live reload; auto-builds for production on exit (Ctrl+C)
 boring build     # build once, minified
 boring --config path/to/boring.config.ts
 ```
 
-Config: `boring.config.ts` in the cwd (`boring.config.mts` if your `package.json` has no `"type": "module"`). Node only strips types: use `import type` for types and no enums or namespaces. `.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local` in the cwd are loaded into `process.env` first, like in Vite: later files win, variables already set win over all.
+## Config
+
+Put a `boring.config.ts` in your cwd to configure your setup, for example:
 
 ```js
 import { defineConfig, tailwindcss } from 'boring-bundler';
 
 export default defineConfig({
-  input: ['resources/js/*.ts', 'resources/css/[!_]*.css'],
-  outDir: 'assets/dist',
+  input: ['src/js/*.ts', 'src/css/[!_]*.css'],
+  outDir: 'public/build',
   plugins: [tailwindcss()],
 });
 ```
 
-`defineConfig` also takes a function: `({ command, mode }) => config` (`command`: `serve` | `build`, `mode`: `development` | `production`).
+More under [docs/examples.md](docs/examples.md).
 
 ## Options
 
@@ -95,7 +97,7 @@ Optional, Type: `number`, Default: random free port. Live reload server port. Wi
 
 ### `plugins`
 
-Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]`.
+Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugins. Falsy values are skipped, arrays flattened: `[command === 'build' && favicons(…)]` ([example](docs/examples.md#config-as-a-function)).
 
 ### `esbuild`
 
@@ -109,12 +111,6 @@ Optional, Type: `object`. [`postcss-preset-env` options](https://github.com/csst
 
 Optional, Type: `AcceptedPlugin[]`. Postcss plugins. They run after the bundler plugins' ones (e.g. tailwindcss), but before `postcss-preset-env`, which is always last.
 
-## Notes
-
-Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in Vite.
-
-Dev builds connect to the live reload server via a banner script. Only stylesheets changed → CSS is injected, else the page reloads.
-
 ## Plugins
 
 - [`tailwindcss()`](docs/plugins/tailwindcss.md): Tailwind CSS v4
@@ -124,14 +120,16 @@ Dev builds connect to the live reload server via a banner script. Only styleshee
 - [`favicons(options)`](docs/plugins/favicons.md): favicons and a webmanifest
 - [Custom plugins](docs/plugins/custom-plugins.md): esbuild plugins and bundler hooks
 
-## Examples
+## Notes
 
-On the host (Herd, MAMP, …), inside a container (DDEV, devcontainers, …) and classic scripts: [docs/examples.md](docs/examples.md)
+Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in [Vite](https://vite.dev/guide/env-and-mode).
+
+Live reload needs at least one JS bundle on the page: dev builds prepend the client to every JS file.
 
 ## Development
 
 ```sh
-pnpm test       # node:test, fixture in tmp/. Fails below 100% coverage (lines, branches, functions; browser-only code: `node:coverage disable`)
+pnpm test       # node:test, fixture in tmp/. Requires 100% coverage, always (lines, branches, functions; browser-only code: `node:coverage disable`)
 pnpm typecheck
 pnpm lint       # oxlint + ESLint Stylistic (--fix: lint:fix), on commit via lefthook (once: pnpm exec lefthook install)
 pnpm fallow     # dead code, duplication, complexity (https://fallow.tools)
