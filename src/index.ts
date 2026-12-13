@@ -284,9 +284,9 @@ export function getBuildOptions(
     target: resolveToEsbuildTarget(browserslist(), { printUnknownTargets: false }),
     minify: isProduction,
     sourcemap: !isProduction,
-    resolveExtensions: ['.ts', '.js', '.mjs', '.json', '.scss', '.css'],
+    /** esbuild has no default loaders for assets */
     loader: Object.fromEntries(
-      ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg', '.eot', '.ttf', '.woff', '.woff2'].map(
+      ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg', '.ico', '.eot', '.ttf', '.otf', '.woff', '.woff2', '.mp4', '.webm'].map(
         (ext) => [ext, 'file'] as const,
       ),
     ),
