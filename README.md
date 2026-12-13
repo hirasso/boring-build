@@ -10,13 +10,11 @@
 
 - Familiar API leaning on Vite
 - Live reload with CSS injection
-- `http`/`https`-unaware ("just works")
 - No "is the dev server running?" dance, like with Vite
 - No difference between dev and prod builds, except optimizations
-- No need to pass in certificates manually
-- Optional LAN access
+- `http`/`https`-agnostic ("just works")
 - Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`
-- Bundled first-party [plugins](#plugins)
+- Bundled first-party [plugins](#plugins): compile Tailwind CSS, access your site via LAN, generate favicons, copy static files
 
 ## Install
 
