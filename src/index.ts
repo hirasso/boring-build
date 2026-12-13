@@ -281,7 +281,7 @@ export function getBuildOptions(
     /** flat output, also for entries from different folders */
     entryNames: '[name]',
     chunkNames: '[name]-[hash]',
-    target: ['es2020', ...resolveToEsbuildTarget(browserslist(), { printUnknownTargets: false })],
+    target: resolveToEsbuildTarget(browserslist(), { printUnknownTargets: false }),
     minify: isProduction,
     sourcemap: !isProduction,
     resolveExtensions: ['.ts', '.js', '.mjs', '.json', '.scss', '.css'],
