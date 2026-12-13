@@ -39,19 +39,19 @@ jobs:
       # Creates a version PR if there are unreleased changesets, publishes to npm after it's merged
       - name: Create changesets PR or publish to npm
         id: changesets
-        uses: changesets/action@v1
+        # v2: v1 can't read @changesets/cli v3's publish output, so it creates no tags or releases
+        uses: changesets/action@v2
         with:
-          title: '[CI] Release'
-          commit: '[CI] Release'
-          version: pnpm changeset version
-          publish: pnpm changeset publish
-        env:
+          pr-title: '[CI] Release'
+          commit-message: '[CI] Release'
+          version-script: pnpm changeset version
+          publish-script: pnpm changeset publish
           # a PAT: version PRs opened with GITHUB_TOKEN don't trigger the tests
-          GITHUB_TOKEN: ${{ secrets.HIRASSO_ACTIONS_TOKEN }}
+          github-token: ${{ secrets.HIRASSO_ACTIONS_TOKEN }}
 
       # Ships Renovate updates (security fixes) without waiting for me. A human changeset disables it again
       - name: Auto-merge Renovate-only version PR
-        if: steps.changesets.outputs.pullRequestNumber
+        if: steps.changesets.outputs.pr-number
         run: |
           pending=$(git ls-tree --name-only "$GITHUB_SHA" .changeset/ | grep '\.md$' | grep -v '/README\.md$' || true)
           if [ -n "$pending" ] && ! grep -qv '^\.changeset/renovate-' <<< "$pending"; then
@@ -60,5 +60,5 @@ jobs:
             gh pr merge "$PR" --disable-auto || true
           fi
         env:
-          PR: ${{ steps.changesets.outputs.pullRequestNumber }}
+          PR: ${{ steps.changesets.outputs.pr-number }}
           GH_TOKEN: ${{ secrets.HIRASSO_ACTIONS_TOKEN }}
