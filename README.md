@@ -31,9 +31,9 @@ Optional features need their own packages. Missing ones stop the build with the 
 
 | Feature | Packages |
 | --- | --- |
-| `sass()` | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
-| `tailwindcss()` | `tailwindcss @tailwindcss/postcss` |
-| `favicons()` | `favilib` (pnpm: add `--allow-build=sharp`) |
+| [`sass()`](docs/sass.md) | `sass` (pnpm: add `--allow-build='!@parcel/watcher'`, unused) |
+| [`tailwindcss()`](docs/tailwindcss.md) | `tailwindcss @tailwindcss/postcss` |
+| [`favicons()`](docs/favicons.md) | `favilib` (pnpm: add `--allow-build=sharp`) |
 
 ## Usage
 
@@ -59,111 +59,70 @@ export default defineConfig({
 
 ## Options
 
-| Option | Default | |
-| --- | --- | --- |
-| `input` | | entry files or glob patterns |
-| `outDir` | | output folder, flat: file names = entry names (no hashes, no subfolders) |
-| `emptyOutDir` | `true` | wipe `outDir` first. Never outside the project |
-| `format` | `'esm'` | `'iife'` for classic scripts (older sites) |
-| `splitting` | on for `esm` | shared + dynamic-import chunks (`[name]-[hash].js`) |
-| `refresh` | | globs that reload the browser on change, e.g. `'**/*.php'` (`node_modules`, `vendor`, `outDir` ignored) |
-| `url` | | site URL: printed on start, proxied by `lan()` |
-| `reloadPort` | random | live reload server port. With `url`, the page connects to `<url protocol + host>:<reloadPort>` |
-| `plugins` | | `tailwindcss()`, `sass()`, `lan()`, `copy()`, `favicons()`, esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]` |
-| `esbuild` | | extra esbuild options, merged last (`loader` and `define` are merged) |
-| `css.presetEnv` | | [`postcss-preset-env` options](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#options), e.g. `{ stage: 3 }` |
-| `css.postcss` | | pass in postcss plugins. The run after the bundler plugins' ones (e.g. tailwindcss), but before `postcss-preset-env`, wich is always last |
+### `input`
 
-Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in Vite.
+Required, Type: `string | string[]`. Entry files or glob patterns.
+
+### `outDir`
+
+Required, Type: `string`. Output folder, flat: file names = entry names (no hashes, no subfolders).
+
+### `emptyOutDir`
+
+Optional, Type: `boolean`, Default: `true`. Wipe `outDir` first. Never outside the project.
+
+### `format`
+
+Optional, Type: `'esm' | 'iife'`, Default: `'esm'`. `'iife'` for classic scripts (older sites).
 
 `esm` output is loaded as a module: `<script type="module">`, in WordPress `wp_enqueue_script_module()`.
+
+### `splitting`
+
+Optional, Type: `boolean`, Default: on for `esm`. Shared + dynamic-import chunks (`[name]-[hash].js`).
+
+### `refresh`
+
+Optional, Type: `string | string[]`. Globs that reload the browser on change, e.g. `'**/*.php'` (`node_modules`, `vendor`, `outDir` ignored).
+
+### `url`
+
+Optional, Type: `string`. Site URL: printed on start, proxied by [`lan()`](docs/lan.md).
+
+### `reloadPort`
+
+Optional, Type: `number`, Default: random free port. Live reload server port. With `url`, the page connects to `<url protocol + host>:<reloadPort>`.
+
+### `plugins`
+
+Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugins. Falsy values are skipped, arrays flattened: `[isProduction && favicons(…)]`.
+
+### `esbuild`
+
+Optional, Type: `esbuild.BuildOptions`. Extra esbuild options, merged last (`loader` and `define` are merged).
+
+### `css.presetEnv`
+
+Optional, Type: `object`. [`postcss-preset-env` options](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#options), e.g. `{ stage: 3 }`.
+
+### `css.postcss`
+
+Optional, Type: `AcceptedPlugin[]`. Postcss plugins. They run after the bundler plugins' ones (e.g. tailwindcss), but before `postcss-preset-env`, which is always last.
+
+## Notes
+
+Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in Vite.
 
 Dev builds connect to the live reload server via a banner script. Only stylesheets changed → CSS is injected, else the page reloads.
 
 ## Plugins
 
-### `tailwindcss()`
-
-Tailwind v4 via [`@tailwindcss/postcss`](https://github.com/tailwindlabs/tailwindcss/blob/main/packages/%40tailwindcss-postcss/README.md), then [`postcss-preset-env`](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#readme) for transpilation. Tailwind `@source` paths are automatically watched: new classes rebuild the CSS, also in new files.
-
-### `sass(options)`
-
-Compiles `.scss` and `.sass` files with [dart-sass](https://sass-lang.com/dart-sass/), then the postcss plugins and `postcss-preset-env`. Sass files without it stop the build with a hint.
-
-```js
-sass({ silenceDeprecations: ['import'], quietDeps: true });
-```
-
-Options: sass' [compile options](https://sass-lang.com/documentation/js-api/interfaces/options/). `loadPaths` are added to `node_modules`; source maps follow esbuild's `sourcemap`.
-
-### `lan(options)`
-
-Makes the site (`url`) reachable from phones and other devices on the LAN in watch mode, via a small proxy (with a QR code). Site URLs in responses and redirects point to the proxy, `secure` is stripped from cookies, CSP headers are dropped. Live reload works through the proxy too.
-
-| Option | Default | |
-| --- | --- | --- |
-| `proxy` | `http://localhost` | plain-http server for `url` (Herd: `http://localhost:60`) |
-| `port` | `3000` | port the proxy listens on, next free one if taken |
-| `accessUrl` | detected LAN IP + `port` | URL other devices open, printed with a QR code. Only for display. Wrong inside containers: pass in host LAN IP + the host port mapped to `port` |
-
-### `copy(targets)`
-
-Copies files into `outDir`, once per run (after `emptyOutDir`; not on changes in watch mode). Symlinks are followed (pnpm).
-
-```js
-copy([
-  /** a folder: its contents */
-  { src: 'resources/static', dest: 'static' },
-  /** a glob: paths below its static part are kept, here `static/lazysizes/plugins/…` */
-  { src: 'node_modules/lazysizes/**/*.js', dest: 'static/lazysizes' },
-  /** a file */
-  { src: 'resources/robots.txt', dest: '.' },
-]);
-```
-
-`src`: folder, file or glob. `dest`: folder in `outDir`. A `src` without matches stops the build.
-
-### `favicons(options)`
-
-Favicons and a webmanifest via [favilib](https://github.com/withpwa/favilib), once per run.
-
-```js
-favicons({
-  src: process.env.APP_ICON,
-  name: process.env.APP_NAME,
-  shortName: process.env.APP_NAME_SHORT,
-  ico: 'web',
-});
-```
-
-| Option | Default | |
-| --- | --- | --- |
-| `src` | | source image, e.g. an svg |
-| `name` | | app name in the webmanifest |
-| `shortName` | `name` | |
-| `dest` | `favicons` | folder in `outDir` |
-| `ico` | | another folder for `favicon.ico`, e.g. the web root |
-| `favilib` | | more favilib options (`themes`, `background`, `icons`, …) |
-
-### Your own
-
-Plain esbuild plugins. `setup` runs once per run, so one-off steps go there; `onStart`/`onEnd` run on every rebuild.
-
-```js
-import { writeFileSync } from 'node:fs';
-
-/** @type {import('esbuild').Plugin} */
-const buildInfo = {
-  name: 'build-info',
-  setup() {
-    writeFileSync('assets/dist/build.txt', new Date().toISOString());
-  },
-};
-
-export default defineConfig({ /* … */ plugins: [buildInfo] });
-```
-
-Bundler hooks, besides `setup`: `postcss()` returns postcss plugins (run before postcss-preset-env), `stylesheet: { filter, compile(path, { sourcemap }) }` compiles matching files to `{ css, map?, watchFiles }` (like `sass()`), `devServer({ url, addReloadClient })` starts a server in watch mode, e.g. a proxy (returns `{ stop() }`). Pages it serves get live reload from `/__bundler/reload`: route that to `addReloadClient(req, res)`.
+- [`tailwindcss()`](docs/tailwindcss.md): Tailwind CSS v4
+- [`sass(options)`](docs/sass.md): Sass (`.scss`, `.sass`)
+- [`lan(options)`](docs/lan.md): access the site from phones and other devices on the LAN
+- [`copy(targets)`](docs/copy.md): copy static files into `outDir`
+- [`favicons(options)`](docs/favicons.md): favicons and a webmanifest
+- [Custom plugins](docs/custom-plugins.md): esbuild plugins and bundler hooks
 
 ## Example configs
 
@@ -222,7 +181,7 @@ export default defineConfig({
   outDir: 'public/build',
   refresh: 'resources/views/**/*.php',
   url: 'https://my-site.test',
-  plugins: [lan({ proxyTarget: 'http://localhost:60' })],
+  plugins: [lan({ proxy: 'http://localhost:60' })],
 });
 ```
 
