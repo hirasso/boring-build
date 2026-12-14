@@ -1,5 +1,21 @@
 # boring-bundler
 
+## 0.4.0
+
+### Minor Changes
+
+- 26d5d3f: New option `cacheBusting: 'query' | 'filename'` writes `outDir/manifest.json` (entry name → file to load). `'query'` appends a content hash (`main.js?v=…`), `'filename'` hashes entry file names in production builds, for CDNs that ignore query strings
+- 3e1c072: Packages now resolve via the `development` or `production` export condition, depending on the mode
+- d1d1f73: Breaking: CSS is now transpiled with Lightning CSS instead of `postcss-preset-env` (faster, same `.browserslistrc`). postcss only runs if there are postcss plugins
+  
+  - `css.presetEnv` → `lightningcss` (Lightning CSS transform options)
+  - `css.postcss` → `postcss`
+
+### Patch Changes
+
+- a989868: `emptyOutDir` now skips an `outDir` that contains entry files
+- c9f558a: `watch` now deletes outputs a rebuild no longer writes, e.g. chunks with an old hash
+
 ## 0.3.2
 
 ### Patch Changes
