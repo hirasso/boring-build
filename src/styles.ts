@@ -37,30 +37,37 @@ export function styles({
       const outDir = resolve(build.initialOptions.outdir ?? '.');
       const isOutput = (path: string) => path === outDir || path.startsWith(`${outDir}${sep}`);
 
+      const runPostcss = async (processor: postcss.Processor, css: string, path: string, map?: string) => {
+        const result = await processor.process(css, {
+          from: path,
+          to: path,
+          map: sourcemap && { prev: map ?? false, inline: false, annotation: false, sourcesContent: true },
+        });
+        /**
+         * Tailwind's `@source` files: esbuild then rebuilds on template changes, new files included.
+         * Not the build output (Tailwind scans it unless gitignored): each rebuild would trigger the next
+         */
+        const watchFiles = result.messages
+          .filter((message) => message.type === 'dependency' && !isOutput(message.file))
+          .map((message) => message.file as string);
+        const watchDirs = result.messages
+          .filter((message) => message.type === 'dir-dependency' && !isOutput(message.dir))
+          .map((message) => message.dir as string);
+        return { css: result.css, map: result.map?.toString(), watchFiles, watchDirs };
+      };
+
       const process = async (
         css: string,
         path: string,
         map?: string,
         watchFiles: string[] = [],
       ): Promise<esbuild.OnLoadResult & { watchFiles: string[] }> => {
-        const watchDirs = [];
+        const watchDirs: string[] = [];
         if (processor) {
-          const prev = map ?? false;
-          const result = await processor.process(css, {
-            from: path,
-            to: path,
-            map: sourcemap && { prev, inline: false, annotation: false, sourcesContent: true },
-          });
-          ({ css } = result);
-          map = result.map?.toString();
-          /**
-           * Tailwind's `@source` files: esbuild then rebuilds on template changes, new files included.
-           * Not the build output (Tailwind scans it unless gitignored): each rebuild would trigger the next
-           */
-          for (const message of result.messages) {
-            if (message.type === 'dependency' && !isOutput(message.file)) watchFiles.push(message.file);
-            if (message.type === 'dir-dependency' && !isOutput(message.dir)) watchDirs.push(message.dir);
-          }
+          const result = await runPostcss(processor, css, path, map);
+          ({ css, map } = result);
+          watchFiles.push(...result.watchFiles);
+          watchDirs.push(...result.watchDirs);
         }
 
         const result = transform({
