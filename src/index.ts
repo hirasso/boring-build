@@ -242,17 +242,25 @@ export function getBuildOptions(
   };
 }
 
+/** `path` is below `dir` (not `dir` itself) */
+function isInside(dir: string, path: string) {
+  const rel = relative(dir, path);
+  return !!rel && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
 /**
- * Wipe `outDir` if `emptyOutDir` allows it (never the project root or anything outside it)
+ * Wipe `outDir` if `emptyOutDir` allows it (never the project root, anything outside it or a folder with entry files)
  */
 function emptyOutDir(config: UserConfig) {
   if (config.emptyOutDir === false) return;
-  const path = relative(process.cwd(), resolve(config.outDir));
-  if (!path || path.startsWith('..') || isAbsolute(path)) {
-    console.warn(`Not emptying ${config.outDir}: outside of the project. Set \`emptyOutDir: false\` to silence this`);
-    return;
-  }
-  rmSync(config.outDir, { recursive: true, force: true });
+  const outDir = resolve(config.outDir);
+  const entryPoints = [config.input].flat().flatMap((pattern) => globSync(pattern));
+  const skip = (reason: string) =>
+    console.warn(`Not emptying ${config.outDir}: ${reason}. Set \`emptyOutDir: false\` to silence this`);
+
+  if (!isInside(process.cwd(), outDir)) return skip('outside of the project');
+  if (entryPoints.some((file) => isInside(outDir, resolve(file)))) return skip('it contains entry files');
+  rmSync(outDir, { recursive: true, force: true });
 }
 
 /**

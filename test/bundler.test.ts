@@ -151,16 +151,32 @@ test('import.meta.env.MODE, DEV and PROD', async () => {
   assert.match(read('dist/env/env.js'), /console\.log\("production",!1,!0\)/);
 });
 
-test('emptyOutDir: never the project root or outside of it', async () => {
+test('emptyOutDir: never the project root, outside of it or a folder with entry files', async () => {
   const warn = mock.method(console, 'warn', () => {});
   const outside = `../${basename(dir)}-outside`;
   try {
-    writeFiles({ 'keep.txt': 'x', [`${outside}/keep.txt`]: 'x' });
-    for (const outDir of ['.', outside]) {
-      await build({ input: 'src/lazy.js', outDir, esbuild: { logLevel: 'silent' } });
+    writeFiles({
+      'keep.txt': 'x',
+      [`${outside}/keep.txt`]: 'x',
+      'assets/keep.txt': 'x',
+      'assets/src/main.js': 'console.log(1);\n',
+      '..dots/keep.txt': 'x',
+    });
+    for (const [input, outDir] of [
+      ['src/lazy.js', '.'],
+      ['src/lazy.js', outside],
+      ['assets/src/main.js', 'assets'],
+    ]) {
+      await build({ input, outDir, esbuild: { logLevel: 'silent' } });
       assert.ok(existsSync(join(dir, outDir, 'keep.txt')), outDir);
     }
-    assert.equal(warn.mock.callCount(), 2);
+    assert.equal(warn.mock.callCount(), 3);
+    assert.match(String(warn.mock.calls[2]?.arguments[0]), /contains entry files/);
+
+    /** a folder name starting with `..` is still inside */
+    await build({ input: 'src/lazy.js', outDir: '..dots', esbuild: { logLevel: 'silent' } });
+    assert.ok(!existsSync(join(dir, '..dots/keep.txt')));
+    assert.equal(warn.mock.callCount(), 3);
   } finally {
     warn.mock.restore();
     rmSync(join(dir, outside), { recursive: true, force: true });

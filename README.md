@@ -64,7 +64,7 @@ Required, Type: `string`. Output folder, flat: file names = entry names (no hash
 
 ### `emptyOutDir`
 
-Optional, Type: `boolean`, Default: `true`. Wipe `outDir` first. Never outside the project.
+Optional, Type: `boolean`, Default: `true`. Wipe `outDir` first. Never the project root, anything outside it or a folder containing entry files.
 
 ### `format`
 
