@@ -129,7 +129,7 @@ Optional, Type: `object`. [Lightning CSS transform options](https://lightningcss
 
 ## Notes
 
-Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in [Vite](https://vite.dev/guide/env-and-mode).
+Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in [Vite](https://vite.dev/guide/env-and-mode). Packages resolve via the `development` or `production` [export condition](https://nodejs.org/api/packages.html#community-conditions-definitions), depending on the mode.
 
 Live reload needs at least one JS bundle on the page: dev builds prepend the client to every JS file.
 

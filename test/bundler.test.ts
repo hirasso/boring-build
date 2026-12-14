@@ -9,6 +9,7 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { syncBuiltinESMExports } from 'node:module';
+import * as esbuild from 'esbuild';
 import type { BuildResult, OnLoadArgs, OnLoadResult, PluginBuild } from 'esbuild';
 import {
   build,
@@ -137,6 +138,35 @@ test('getBuildOptions: no entries, extra esbuild plugins go last', () => {
   const extra = { name: 'extra', setup() {} };
   const options = getBuildOptions({ input: 'src/main.js', outDir: 'x', esbuild: { plugins: [extra] } }, 'production');
   assert.equal(options.plugins?.at(-1), extra);
+});
+
+test('resolves development/production export conditions from the mode, keeps module', async () => {
+  writeFiles({
+    'node_modules/conditional/package.json': JSON.stringify({
+      name: 'conditional',
+      exports: { '.': { development: './dev.js', production: './prod.js', module: './module.js', default: './default.js' } },
+    }),
+    'node_modules/conditional/dev.js': "export default 'from-dev';\n",
+    'node_modules/conditional/prod.js': "export default 'from-prod';\n",
+    'node_modules/conditional/module.js': "export default 'from-module';\n",
+    'node_modules/conditional/default.js': "export default 'from-default';\n",
+    'node_modules/module-only/package.json': JSON.stringify({
+      name: 'module-only',
+      exports: { '.': { module: './module.js', default: './default.js' } },
+    }),
+    'node_modules/module-only/module.js': "export default 'module-only-module';\n",
+    'node_modules/module-only/default.js': "export default 'module-only-default';\n",
+    'src/conditions.js': "import a from 'conditional';\nimport b from 'module-only';\nconsole.log(a, b);\n",
+  });
+  for (const [mode, expected] of [['development', 'from-dev'], ['production', 'from-prod']] as const) {
+    const options = getBuildOptions({ input: 'src/conditions.js', outDir: 'x' }, mode);
+    const { outputFiles } = await esbuild.build({ ...options, plugins: [], write: false, logLevel: 'silent' });
+    const js = outputFiles.find((file) => file.path.endsWith('.js'))?.text ?? '';
+    assert.ok(js.includes(expected), mode);
+    assert.ok(js.includes('module-only-module'), mode);
+  }
+  rmSync(join(dir, 'node_modules'), { recursive: true });
+  rmSync(join(dir, 'src/conditions.js'));
 });
 
 test('getBuildOptions: plugins skip falsy values, flatten arrays', () => {

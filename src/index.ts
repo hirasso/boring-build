@@ -223,6 +223,8 @@ export function getBuildOptions(
       ),
     ),
     assetNames: '[name].[hash]',
+    /** `development`/`production` export conditions. esbuild drops `module` once custom conditions are set */
+    conditions: [mode, 'module'],
     define: {
       'process.env.NODE_ENV': JSON.stringify(mode),
       'import.meta.env.MODE': JSON.stringify(mode),
