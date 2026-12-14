@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { styleText } from 'node:util';
@@ -11,7 +12,7 @@ export type LanOptions = {
   proxy?: string;
   /** port the proxy listens on (default 3000, next free one if taken) */
   port?: number;
-  /** URL other devices open, printed with a QR code (default: detected LAN IP + port, wrong inside containers) */
+  /** URL other devices open, printed with a QR code (default: detected LAN IP + port; required inside containers) */
   accessUrl?: string;
 };
 
@@ -41,6 +42,18 @@ function getLanIp() {
   return Object.values(networkInterfaces())
     .flat()
     .find((net) => net?.family === 'IPv4' && !net.internal)?.address;
+}
+
+/**
+ * Docker (incl. DDEV, devcontainers), Podman; cgroup check only works on cgroup v1
+ */
+function isInsideContainer() {
+  if (existsSync('/.dockerenv') || existsSync('/run/.containerenv')) return true;
+  try {
+    return readFileSync('/proc/self/cgroup', 'utf8').includes('docker');
+  } catch {
+    return false;
+  }
 }
 
 /** content types whose site URLs get rewritten */
@@ -137,6 +150,18 @@ async function startProxy(url: string, options: LanOptions, addReloadClient: Dev
 
   const activePort = await listen(server, port);
   if (activePort !== port) console.warn(`Port ${port} is taken, using ${activePort}`);
+  printLanAccess(activePort, accessUrl);
+  return server;
+}
+
+function printLanAccess(activePort: number, accessUrl?: string) {
+  /** the detected IP is the container's, unreachable from phones */
+  if (!accessUrl && isInsideContainer()) {
+    console.warn(
+      `lan(): running inside a container, the LAN URL can't be detected. Pass \`accessUrl\` (host LAN IP + host port mapped to ${activePort}), see https://github.com/hirasso/boring-build/blob/main/docs/examples.md#inside-a-container`,
+    );
+    return;
+  }
   const lanIp = accessUrl ? undefined : getLanIp();
   const lanUrl = accessUrl || `http://${lanIp ?? '<lan-ip>'}:${activePort}`;
   const qrCode = accessUrl || lanIp ? ['', ...renderUnicodeCompact(lanUrl, { border: 1 }).trimEnd().split('\n')] : [];
@@ -146,5 +171,4 @@ async function startProxy(url: string, options: LanOptions, addReloadClient: Dev
       ...qrCode,
     ].join('\n'),
   );
-  return server;
 }

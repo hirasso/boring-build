@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer, type Server } from 'node:http';
 import { connect, type AddressInfo, type Socket } from 'node:net';
 import os from 'node:os';
+import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { syncBuiltinESMExports } from 'node:module';
@@ -714,6 +715,47 @@ test('lan(): needs a valid url, next free port, detected LAN IP, 502 if the targ
     mock.restoreAll();
     syncBuiltinESMExports();
     for (const blocker of blockers) blocker.close();
+  }
+});
+
+test('lan(): inside a container without accessUrl, warns instead of printing the LAN URL', async () => {
+  const log = mock.method(console, 'log', () => {});
+  const warn = mock.method(console, 'warn', () => {});
+  const start = async (accessUrl?: string) => {
+    log.mock.resetCalls();
+    warn.mock.resetCalls();
+    const proxy = await lan({ port: 3400, accessUrl }).devServer!({ url: 'https://example.test', addReloadClient: () => {} });
+    proxy.stop();
+    const output = (calls: typeof log.mock.calls) => calls.map((call) => String(call.arguments[0])).join('\n');
+    return { logged: output(log.mock.calls), warned: output(warn.mock.calls) };
+  };
+  const fakeFiles = (files: Record<string, string>) => {
+    mock.method(fs, 'existsSync', (path: string) => path in files);
+    mock.method(fs, 'readFileSync', (path: string) => {
+      if (!(path in files)) throw new Error(`ENOENT: ${path}`);
+      return files[path];
+    });
+    syncBuiltinESMExports();
+  };
+  try {
+    const containers: Record<string, string>[] = [{ '/.dockerenv': '' }, { '/run/.containerenv': '' }, { '/proc/self/cgroup': '12:pids:/docker/abc' }];
+    for (const files of containers) {
+      fakeFiles(files);
+      const { logged, warned } = await start();
+      assert.match(warned, /running inside a container.*mapped to 3400/);
+      assert.equal(logged, '');
+      assert.match((await start('http://192.168.1.5:32771')).logged, /192\.168\.1\.5:32771/);
+    }
+    /** cgroup v2 (DDEV) on its own: not detected */
+    fakeFiles({ '/proc/self/cgroup': '0::/' });
+    assert.equal((await start()).warned, '');
+    fakeFiles({});
+    const { logged, warned } = await start();
+    assert.equal(warned, '');
+    assert.match(logged, /LAN Access/);
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
   }
 });
 
