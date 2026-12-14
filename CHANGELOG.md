@@ -1,5 +1,13 @@
 # boring-bundler
 
+## 0.3.1
+
+### Patch Changes
+
+- c33ecd2: Update dependencies
+  
+  - `postcss`: ^8.5.32 → ^8.5.34
+
 ## 0.3.0
 
 ### Minor Changes
