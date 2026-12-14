@@ -2,7 +2,7 @@
 /// <reference types="node" preserve="true" />
 import * as esbuild from 'esbuild';
 import type { AcceptedPlugin } from 'postcss';
-import type { pluginOptions as PresetEnvOptions } from 'postcss-preset-env';
+import type { TransformOptions } from 'lightningcss';
 import browserslist from 'browserslist';
 import { resolveToEsbuildTarget } from 'esbuild-plugin-browserslist';
 import http from 'node:http';
@@ -51,9 +51,9 @@ export type DevServerEnv = {
 export type BundlerPlugin = {
   name: string;
   setup?: (build: esbuild.PluginBuild) => void | Promise<void>;
-  /** run before postcss-preset-env */
+  /** postcss plugins, run before the config's `postcss` ones */
   postcss?: () => AcceptedPlugin[] | Promise<AcceptedPlugin[]>;
-  /** compile stylesheets matching `filter` to CSS, before the postcss plugins */
+  /** compile stylesheets matching `filter` to CSS, before postcss and Lightning CSS */
   stylesheet?: {
     filter: RegExp;
     compile: (path: string, options: { sourcemap: boolean }) => Promise<CompiledStylesheet>;
@@ -93,15 +93,16 @@ export type UserConfig = {
   plugins?: PluginOption[];
   /** extra esbuild options, merged last */
   esbuild?: esbuild.BuildOptions;
-  css?: CssOptions;
+  /** postcss plugins, run after the bundler plugins' ones, before Lightning CSS */
+  postcss?: AcceptedPlugin[];
+  lightningcss?: LightningcssOptions;
 };
 
-export type CssOptions = {
-  /** postcss-preset-env options */
-  presetEnv?: PresetEnvOptions;
-  /** postcss plugins, run after the bundler plugins' ones, before postcss-preset-env */
-  postcss?: AcceptedPlugin[];
-};
+/** Lightning CSS transform options the bundler doesn't set itself. `targets` default: from browserslist */
+export type LightningcssOptions = Pick<
+  TransformOptions<never>,
+  'targets' | 'include' | 'exclude' | 'drafts' | 'nonStandard' | 'pseudoClasses' | 'errorRecovery'
+>;
 
 /** `serve`: watch mode, `build`: production build */
 export type ConfigEnv = { command: 'serve' | 'build'; mode: Mode };
@@ -194,6 +195,7 @@ export function getBuildOptions(
   const { format = 'esm', splitting = format === 'esm', esbuild: extra = {} } = config;
   if (splitting && format !== 'esm') throw new Error('`splitting` needs `format: "esm"`');
   const plugins = getPlugins(config);
+  const browsers = browserslist();
 
   const entryPoints = [config.input].flat().flatMap((pattern) => globSync(pattern));
   if (!entryPoints.length) throw new Error(`No entry files found for ${JSON.stringify(config.input)}`);
@@ -208,7 +210,7 @@ export function getBuildOptions(
     /** flat output, also for entries from different folders */
     entryNames: '[name]',
     chunkNames: '[name]-[hash]',
-    target: resolveToEsbuildTarget(browserslist(), { printUnknownTargets: false }),
+    target: resolveToEsbuildTarget(browsers, { printUnknownTargets: false }),
     minify: isProduction,
     sourcemap: !isProduction,
     /** esbuild has no default loaders for assets */
@@ -225,7 +227,7 @@ export function getBuildOptions(
       'import.meta.env.PROD': String(isProduction),
     },
     plugins: [
-      styles({ plugins, css: config.css }),
+      styles({ plugins, browsers, postcss: config.postcss, lightningcss: config.lightningcss }),
       ...plugins.filter((plugin): plugin is esbuild.Plugin => !!plugin.setup),
       ...internalPlugins,
     ],

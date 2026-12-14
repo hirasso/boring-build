@@ -22,7 +22,7 @@ Besides `setup`:
 
 ### `postcss()`
 
-Returns postcss plugins, run before `postcss-preset-env`.
+Returns postcss plugins, run before the config's [`postcss`](../../README.md#postcss) ones and Lightning CSS.
 
 ### `stylesheet`
 

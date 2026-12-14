@@ -17,7 +17,7 @@
 - `http`/`https`-agnostic ("just works")
 - Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`
 - Bundled first-party [plugins](#plugins): compile Tailwind CSS and Sass, access your site via LAN, generate favicons, copy static files
-- Automatic CSS and JS transpilation (sensible defaults, customizable via `.browserslistrc`)
+- Automatic CSS and JS transpilation with [Lightning CSS](https://lightningcss.dev) and esbuild (sensible defaults, customizable via `.browserslistrc`)
 
 ## Install
 
@@ -94,13 +94,13 @@ Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugin
 
 Optional, Type: `esbuild.BuildOptions`. Extra esbuild options, merged last (`loader` and `define` are merged).
 
-### `css.presetEnv`
+### `postcss`
 
-Optional, Type: `object`. [`postcss-preset-env` options](https://github.com/csstools/postcss-plugins/tree/main/plugin-packs/postcss-preset-env#options), e.g. `{ stage: 3 }`.
+Optional, Type: `AcceptedPlugin[]`. Postcss plugins. They run after the bundler plugins' ones (e.g. tailwindcss), but before Lightning CSS, which is always last. Without any postcss plugins, postcss is skipped.
 
-### `css.postcss`
+### `lightningcss`
 
-Optional, Type: `AcceptedPlugin[]`. Postcss plugins. They run after the bundler plugins' ones (e.g. tailwindcss), but before `postcss-preset-env`, which is always last.
+Optional, Type: `object`. [Lightning CSS transform options](https://lightningcss.dev/transpilation.html): `targets` (default: from `.browserslistrc`), `include`, `exclude`, `drafts`, `nonStandard`, `pseudoClasses`, `errorRecovery`. E.g. `{ exclude: Features.LogicalProperties }` (`import { Features } from 'lightningcss'`).
 
 ## Plugins
 

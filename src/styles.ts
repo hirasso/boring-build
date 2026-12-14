@@ -1,26 +1,38 @@
 import type * as esbuild from 'esbuild';
-import postcss, { type ProcessOptions } from 'postcss';
-import postcssPresetEnv from 'postcss-preset-env';
+import postcss, { type AcceptedPlugin } from 'postcss';
+import { browserslistToTargets, transform } from 'lightningcss';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BundlerPlugin, CssOptions } from './index.ts';
+import type { BundlerPlugin, LightningcssOptions } from './index.ts';
 
 /**
- * CSS pipeline, always on (not a user plugin): compile stylesheets with the plugins' `stylesheet` hooks, run the plugins' postcss plugins
- * and postcss-preset-env on them and on plain .css. url() is resolved relative to the entry file. `*.module.*`: CSS Modules
+ * CSS pipeline, always on (not a user plugin): compile stylesheets with the plugins' `stylesheet` hooks, run the postcss plugins
+ * (if any), then Lightning CSS (lowering, prefixes) on them and on plain .css. url() is resolved relative to the entry file.
+ * `*.module.*`: CSS Modules
  */
-export function styles({ plugins, css = {} }: { plugins: BundlerPlugin[]; css?: CssOptions }): esbuild.Plugin {
+export function styles({
+  plugins,
+  browsers,
+  postcss: postcssPlugins = [],
+  lightningcss = {},
+}: {
+  plugins: BundlerPlugin[];
+  browsers: string[];
+  postcss?: AcceptedPlugin[];
+  lightningcss?: LightningcssOptions;
+}): esbuild.Plugin {
   return {
     name: 'boring:styles',
     async setup(build) {
       /** esbuild only maps to the CSS it receives: the original sources need inline maps from here */
       const sourcemap = !!build.initialOptions.sourcemap;
-      const processor = postcss([
+      const allPostcssPlugins = [
         ...(await Promise.all(plugins.map(async (plugin) => plugin.postcss?.() ?? []))).flat(),
-        ...(css.postcss ?? []),
-        postcssPresetEnv(css.presetEnv),
-      ]);
+        ...postcssPlugins,
+      ];
+      const processor = allPostcssPlugins.length ? postcss(allPostcssPlugins) : undefined;
+      const targets = browserslistToTargets(browsers);
 
       const outDir = resolve(build.initialOptions.outdir ?? '.');
       const isOutput = (path: string) => path === outDir || path.startsWith(`${outDir}${sep}`);
@@ -28,21 +40,47 @@ export function styles({ plugins, css = {} }: { plugins: BundlerPlugin[]; css?: 
       const process = async (
         css: string,
         path: string,
-        map: ProcessOptions['map'],
+        map?: string,
         watchFiles: string[] = [],
       ): Promise<esbuild.OnLoadResult & { watchFiles: string[] }> => {
-        const result = await processor.process(css, { from: path, to: path, map });
-        /**
-         * Tailwind's `@source` files: esbuild then rebuilds on template changes, new files included.
-         * Not the build output (Tailwind scans it unless gitignored): each rebuild would trigger the next
-         */
         const watchDirs = [];
-        for (const message of result.messages) {
-          if (message.type === 'dependency' && !isOutput(message.file)) watchFiles.push(message.file);
-          if (message.type === 'dir-dependency' && !isOutput(message.dir)) watchDirs.push(message.dir);
+        if (processor) {
+          const prev = map ?? false;
+          const result = await processor.process(css, {
+            from: path,
+            to: path,
+            map: sourcemap && { prev, inline: false, annotation: false, sourcesContent: true },
+          });
+          ({ css } = result);
+          map = result.map?.toString();
+          /**
+           * Tailwind's `@source` files: esbuild then rebuilds on template changes, new files included.
+           * Not the build output (Tailwind scans it unless gitignored): each rebuild would trigger the next
+           */
+          for (const message of result.messages) {
+            if (message.type === 'dependency' && !isOutput(message.file)) watchFiles.push(message.file);
+            if (message.type === 'dir-dependency' && !isOutput(message.dir)) watchDirs.push(message.dir);
+          }
         }
+
+        const result = transform({
+          targets,
+          ...lightningcss,
+          filename: path,
+          projectRoot: dirname(path),
+          code: Buffer.from(css),
+          sourceMap: sourcemap,
+          inputSourceMap: map,
+        });
+        let contents = result.code.toString();
+        if (result.map) contents += `\n/*# sourceMappingURL=data:application/json;base64,${Buffer.from(result.map).toString('base64')} */\n`;
+        /** `:global`/`:local` are esbuild's (CSS Modules), unknown to Lightning CSS */
+        const warnings = result.warnings
+          .filter(({ value }) => !['global', 'local'].includes((value as { value?: unknown } | undefined)?.value as string))
+          .map(({ message, loc }) => ({ text: message, location: { file: path, line: loc.line, column: loc.column - 1 } }));
+
         const loader = /\.module\.[^./]+$/.test(path) ? 'local-css' : 'css';
-        return { contents: result.css, loader, resolveDir: dirname(path), watchFiles, watchDirs };
+        return { contents, loader, resolveDir: dirname(path), watchFiles, watchDirs, warnings };
       };
 
       /**
@@ -67,19 +105,14 @@ export function styles({ plugins, css = {} }: { plugins: BundlerPlugin[]; css?: 
         }
       };
 
-      build.onLoad({ filter: /\.css$/ }, (args) =>
-        load(args.path, () => {
-          const map = sourcemap && { inline: true, sourcesContent: true };
-          return process(readFileSync(args.path, 'utf8'), args.path, map);
-        }),
-      );
+      build.onLoad({ filter: /\.css$/ }, (args) => load(args.path, () => process(readFileSync(args.path, 'utf8'), args.path)));
 
       for (const { stylesheet } of plugins) {
         if (!stylesheet) continue;
         build.onLoad({ filter: stylesheet.filter }, (args) =>
           load(args.path, async () => {
             const { css, map, watchFiles } = await stylesheet.compile(args.path, { sourcemap });
-            return process(css, args.path, map ? { prev: map, inline: true } : false, watchFiles);
+            return process(css, args.path, typeof map === 'object' ? JSON.stringify(map) : map, watchFiles);
           }),
         );
       }

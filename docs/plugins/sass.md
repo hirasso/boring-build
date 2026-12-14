@@ -1,6 +1,6 @@
 # `sass(options)`
 
-Compiles `.scss` and `.sass` files with [dart-sass](https://sass-lang.com/dart-sass/), then the postcss plugins and `postcss-preset-env`. Sass files without it stop the build with a hint.
+Compiles `.scss` and `.sass` files with [dart-sass](https://sass-lang.com/dart-sass/), then the postcss plugins (if any) and Lightning CSS. Sass files without it stop the build with a hint.
 
 ```sh
 pnpm add -D sass --allow-build='!@parcel/watcher'

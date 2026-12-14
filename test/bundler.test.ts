@@ -25,6 +25,7 @@ import {
 } from '../src/index.ts';
 import { importPeer } from '../src/peer.ts';
 import { SassString } from 'sass';
+import { Features } from 'lightningcss';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 /** inside the repo, so the fixture resolves `tailwindcss` from node_modules */
@@ -236,14 +237,20 @@ test('builds iife bundles and styles', async () => {
 });
 
 test('CSS source maps follow `sourcemap`, also in production', async () => {
+  writeFiles({ 'src/mapped.scss': '@use "partial";\n@use "virtual";\n' });
+  const virtual = {
+    canonicalize: (url: string) => (url === 'virtual' ? new URL('virtual:x') : null),
+    load: () => ({ contents: '.v { color: red; }', syntax: 'scss' as const }),
+  };
   await build({
-    input: 'src/style.scss',
+    input: ['src/mapped.scss', 'src/plain.css'],
     outDir: 'dist/maps',
-    plugins: [sass()],
+    plugins: [sass({ importers: [virtual] })],
     esbuild: { sourcemap: true, logLevel: 'silent' },
   });
-  const { sources } = JSON.parse(read('dist/maps/style.css.map'));
-  assert.ok(sources.some((source: string) => source.endsWith('_partial.scss')), sources.join());
+  const getSources = (file: string) => JSON.parse(read(`dist/maps/${file}.map`)).sources.sort();
+  assert.deepEqual(getSources('mapped.css'), ['../../src/_partial.scss', '../../src/mapped.scss', 'data:;charset=utf-8,.v%20%7B%20color:%20red;%20%7D']);
+  assert.deepEqual(getSources('plain.css'), ['../../src/plain.css']);
 });
 
 test('sass(): options, loadPaths added to node_modules, .sass files', async () => {
@@ -263,30 +270,34 @@ test('sass(): options, loadPaths added to node_modules, .sass files', async () =
   assert.match(read('dist/sass/indented.css'), /\.b\{color:red\}/);
 });
 
-test('css: presetEnv options, postcss plugins before postcss-preset-env', async () => {
-  await build({
-    input: 'src/plain.css',
+test('lightningcss options, postcss plugins before Lightning CSS, its warnings', async () => {
+  writeFiles({ 'src/warn.css': '.a:hovr { color: red; }\n' });
+  const { warnings } = await build({
+    input: ['src/plain.css', 'src/warn.css'],
     outDir: 'dist/css-options',
-    css: {
-      presetEnv: { features: { 'logical-properties-and-values': false } },
-      /** for Safari 13, postcss-preset-env expands `inset` and (if enabled) `inset-block` */
-      postcss: [{ postcssPlugin: 'add', Rule: (rule) => void rule.append({ prop: 'inset', value: '1px' }, { prop: 'inset-block', value: '2px' }) }],
-    },
+    lightningcss: { exclude: Features.LogicalProperties },
+    /** for Safari 13, Lightning CSS expands `inset` and (if enabled) `inset-block` */
+    postcss: [{ postcssPlugin: 'add', Rule: (rule) => void rule.append({ prop: 'inset', value: '1px' }, { prop: 'inset-block', value: '2px' }) }],
     esbuild: { logLevel: 'silent' },
   });
   const css = read('dist/css-options/plain.css');
   assert.match(css, /left:1px/);
   assert.match(css, /inset-block:2px/);
   assert.doesNotMatch(css, /top:2px/);
+  assert.deepEqual(
+    warnings.map(({ text, location }) => [text, location?.file, location?.line]),
+    [["'hovr' is not recognized as a valid pseudo-class. Did you mean '::hovr' (pseudo-element) or is this a typo?", 'src/warn.css', 1]],
+  );
 });
 
 test('*.module.css and *.module.scss are CSS Modules', async () => {
   writeFiles({
     'src/modules.js': "import a from './a.module.css';\nimport b from './b.module.scss';\nconsole.log(a.box, b.item);\n",
-    'src/a.module.css': '.box { color: red; }\n',
+    /** no warning for `:global` */
+    'src/a.module.css': '.box { color: red; }\n:global(.page) .box { color: blue; }\n',
     'src/b.module.scss': '.item { color: blue; }\n',
   });
-  await build({
+  const { warnings } = await build({
     input: 'src/modules.js',
     outDir: 'dist/modules',
     plugins: [sass()],
@@ -296,6 +307,8 @@ test('*.module.css and *.module.scss are CSS Modules', async () => {
   assert.match(read('dist/modules/modules.css'), /\.a_box \{/);
   assert.match(read('dist/modules/modules.css'), /\.b_module_item \{/);
   assert.match(read('dist/modules/modules.js'), /"a_box"/);
+  assert.match(read('dist/modules/modules.css'), /^\.page \.a_box \{/m);
+  assert.deepEqual(warnings, []);
 });
 
 test('Sass files without sass(): hint', async () => {

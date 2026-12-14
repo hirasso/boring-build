@@ -1,3 +1,4 @@
+import { dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BundlerPlugin } from '../index.ts';
 import { importPeer } from '../peer.ts';
@@ -21,9 +22,12 @@ export function sass(options: SassOptions = {}): BundlerPlugin {
           sourceMap: sourcemap,
           sourceMapIncludeSources: true,
         });
+        /** Lightning CSS mangles `file:` URLs in sources */
+        const getSource = (source: string) =>
+          source.startsWith('file:') ? relative(dirname(path), fileURLToPath(source)) : source;
         return {
           css: result.css,
-          map: result.sourceMap,
+          map: result.sourceMap && { ...result.sourceMap, sources: result.sourceMap.sources.map(getSource) },
           watchFiles: result.loadedUrls.filter((url) => url.protocol === 'file:').map((url) => fileURLToPath(url)),
         };
       },
