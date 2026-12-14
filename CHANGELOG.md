@@ -1,5 +1,15 @@
 # boring-bundler
 
+## 0.6.0
+
+### Minor Changes
+
+- 1124e69: The package is now called `boring-bundler` again. CLI, config file, plugins and the `BoringPlugin` type stay the same
+
+### Patch Changes
+
+- 21ab886: `lan()` now prints a warning instead of the (unreachable) detected LAN URL and QR code when running inside a container without `accessUrl`
+
 ## 0.5.0
 
 ### Minor Changes
