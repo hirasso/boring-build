@@ -1,5 +1,13 @@
 # boring-bundler
 
+## 0.3.2
+
+### Patch Changes
+
+- 1b35e22: Update dependencies
+  
+  - `postcss-preset-env`: ^11.6.2 → ^11.6.3
+
 ## 0.3.1
 
 ### Patch Changes
