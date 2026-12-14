@@ -1,6 +1,6 @@
 import { copyFileSync, globSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import type { BundlerPlugin } from '../index.ts';
+import type { BoringPlugin } from '../index.ts';
 
 export type CopyTarget = {
   /** file, folder (copies its contents) or glob, e.g. `node_modules/lazysizes/**\/*.js` */
@@ -22,7 +22,7 @@ export function getBase(src: string) {
 /**
  * Copy files to `outDir`, once per run. Paths below the glob's base are kept
  */
-export function copy(targets: CopyTarget[]): BundlerPlugin {
+export function copy(targets: CopyTarget[]): BoringPlugin {
   return {
     name: 'boring:copy',
     setup(build) {

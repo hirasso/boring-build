@@ -44,12 +44,12 @@ export type DevServer = {
 
 export type DevServerEnv = {
   url?: string;
-  /** serve the live reload stream (pages it serves connect to `/__bundler/reload`) */
+  /** serve the live reload stream (pages it serves connect to `/__boring/reload`) */
   addReloadClient: (req: http.IncomingMessage, res: http.ServerResponse) => void;
 };
 
 /** An esbuild plugin (`setup` runs once per run), optionally with bundler hooks */
-export type BundlerPlugin = {
+export type BoringPlugin = {
   name: string;
   setup?: (build: esbuild.PluginBuild) => void | Promise<void>;
   /** postcss plugins, run before the config's `postcss` ones */
@@ -72,7 +72,7 @@ export type CompiledStylesheet = {
 };
 
 /** Like Vite's: falsy values are skipped, arrays flattened */
-export type PluginOption = BundlerPlugin | false | null | undefined | PluginOption[];
+export type PluginOption = BoringPlugin | false | null | undefined | PluginOption[];
 
 export type UserConfig = {
   /** entry files or glob patterns, e.g. `resources/js/*.{js,ts}` */
@@ -136,7 +136,7 @@ function loadEnvFiles(mode: Mode) {
 /**
  * Get the plugins without falsy values and nested arrays
  */
-function getPlugins({ plugins = [] }: { plugins?: PluginOption[] }): BundlerPlugin[] {
+function getPlugins({ plugins = [] }: { plugins?: PluginOption[] }): BoringPlugin[] {
   return plugins.flatMap((plugin) => (Array.isArray(plugin) ? getPlugins({ plugins: plugin }) : plugin || []));
 }
 
@@ -163,9 +163,9 @@ export async function loadConfig(mode: Mode, file?: string): Promise<UserConfig>
  * @param siteHost set if a proxy serves the site: there, connect same-origin
  */
 function liveReloadClient(url: string, siteHost: string | undefined, proxyPath: string) {
-  const w: Window & { __bundlerLiveReload?: boolean } = window;
-  if (w.__bundlerLiveReload) return;
-  w.__bundlerLiveReload = true;
+  const w: Window & { __boringLiveReload?: boolean } = window;
+  if (w.__boringLiveReload) return;
+  w.__boringLiveReload = true;
   const events = new EventSource(siteHost && location.host !== siteHost ? proxyPath : url);
   events.addEventListener('reload', () => location.reload());
   events.addEventListener('css', (event) => {

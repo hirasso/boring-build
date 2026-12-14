@@ -42,7 +42,7 @@ jobs:
           if [ -z "$changes" ]; then
             rm -f "$file"
           else
-            printf -- '---\n"boring-bundler": patch\n---\n\nUpdate dependencies\n\n%s\n' "$changes" > "$file"
+            printf -- '---\n"boring-build": patch\n---\n\nUpdate dependencies\n\n%s\n' "$changes" > "$file"
           fi
 
       - name: Commit and push

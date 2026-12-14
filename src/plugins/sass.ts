@@ -1,6 +1,6 @@
 import { dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BundlerPlugin } from '../index.ts';
+import type { BoringPlugin } from '../index.ts';
 import { importPeer } from '../peer.ts';
 
 /** sass' compile options, minus the ones the bundler sets */
@@ -9,7 +9,7 @@ export type SassOptions = Omit<import('sass').Options<'sync'>, 'sourceMap' | 'so
 /**
  * Compile `.scss`/`.sass` files with dart-sass (loaded on the first one). `loadPaths` are added to `node_modules`
  */
-export function sass(options: SassOptions = {}): BundlerPlugin {
+export function sass(options: SassOptions = {}): BoringPlugin {
   return {
     name: 'boring:sass',
     stylesheet: {

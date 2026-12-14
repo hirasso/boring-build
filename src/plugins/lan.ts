@@ -2,9 +2,9 @@ import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { styleText } from 'node:util';
 import { renderUnicodeCompact } from 'uqr';
-import type { BundlerPlugin, DevServerEnv } from '../index.ts';
+import type { BoringPlugin, DevServerEnv } from '../index.ts';
 
-export const reloadPath = '/__bundler/reload';
+export const reloadPath = '/__boring/reload';
 
 export type LanOptions = {
   /** plain-http server for `url` (default http://localhost; Herd: http://localhost:60) */
@@ -18,7 +18,7 @@ export type LanOptions = {
 /**
  * Make `url` reachable from other devices on the LAN (phones) in watch mode, via a proxy
  */
-export function lan(options: LanOptions = {}): BundlerPlugin {
+export function lan(options: LanOptions = {}): BoringPlugin {
   return {
     name: 'boring:lan',
     async devServer({ url, addReloadClient }) {

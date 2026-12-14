@@ -22,7 +22,7 @@ import {
   sass,
   tailwindcss,
   watch,
-  type BundlerPlugin,
+  type BoringPlugin,
 } from '../src/index.ts';
 import { importPeer } from '../src/peer.ts';
 import { SassString } from 'sass';
@@ -96,19 +96,19 @@ test('explains TypeScript syntax Node cannot strip, rethrows other import errors
 });
 
 test('loads .env files like Vite: mode and local ones win, set variables win over all', async () => {
-  const keys = ['A', 'B', 'C', 'D', 'E'].map((key) => `BUNDLER_TEST_${key}`);
+  const keys = ['A', 'B', 'C', 'D', 'E'].map((key) => `BORING_TEST_${key}`);
   const files = {
     '.env': keys.map((key) => `${key}=env`).join('\n'),
-    '.env.local': 'BUNDLER_TEST_B=local\nBUNDLER_TEST_C=local\nBUNDLER_TEST_D=local\n',
-    '.env.production': 'BUNDLER_TEST_C=mode\nBUNDLER_TEST_D=mode\n',
-    '.env.production.local': 'BUNDLER_TEST_D=mode-local\n',
-    '.env.development': 'BUNDLER_TEST_E=development\n',
+    '.env.local': 'BORING_TEST_B=local\nBORING_TEST_C=local\nBORING_TEST_D=local\n',
+    '.env.production': 'BORING_TEST_C=mode\nBORING_TEST_D=mode\n',
+    '.env.production.local': 'BORING_TEST_D=mode-local\n',
+    '.env.development': 'BORING_TEST_E=development\n',
   };
   writeFiles({
     ...files,
     'env.config.ts': `export default { input: 'src/main.js', outDir: [${keys.map((key) => `process.env.${key}`).join()}].join() };\n`,
   });
-  process.env.BUNDLER_TEST_A = 'set';
+  process.env.BORING_TEST_A = 'set';
   try {
     assert.equal((await loadConfig('production', 'env.config.ts')).outDir, 'set,local,mode,mode-local,env');
   } finally {
@@ -216,7 +216,7 @@ test('emptyOutDir: never the project root, outside of it or a folder with entry 
 /**
  * Run the styles plugin's setup with a fake build: get its css onLoad callback
  */
-async function getCssLoader(plugins: BundlerPlugin[]) {
+async function getCssLoader(plugins: BoringPlugin[]) {
   const loaders: ((args: OnLoadArgs) => Promise<OnLoadResult>)[] = [];
   const [styles] = getBuildOptions({ input: 'src/main.js', outDir: 'x', plugins }, 'production').plugins ?? [];
   await styles!.setup({ initialOptions: {}, onLoad: (_options: unknown, callback: never) => loaders.push(callback) } as unknown as PluginBuild);
@@ -476,7 +476,7 @@ test('watch: css injection, reload, refresh, one reload client with splitting, s
     assert.ok(watcher.reloadUrl);
     const chunk = readdirSync(join(dir, 'dist/dev')).find((file) => file.startsWith('chunk-'));
     assert.ok(chunk);
-    for (const file of ['main.js', chunk]) assert.match(read(`dist/dev/${file}`), /__bundlerLiveReload/);
+    for (const file of ['main.js', chunk]) assert.match(read(`dist/dev/${file}`), /__boringLiveReload/);
 
     const sse = await listen(watcher.reloadUrl);
     /** esbuild polls for changes */
@@ -799,8 +799,8 @@ test('lan(): proxies the site, rewrites site URLs, serves the reload stream', as
     assert.equal(redirect.headers.get('location'), 'http://localhost:3100/target');
 
     /** the client connects same-origin when proxied */
-    assert.match(read('dist/lan/main.js'), /"example\.test","\/__bundler\/reload"/);
-    const sse = await listen(`${proxy}/__bundler/reload`);
+    assert.match(read('dist/lan/main.js'), /"example\.test","\/__boring\/reload"/);
+    const sse = await listen(`${proxy}/__boring/reload`);
     await new Promise((resolve) => setTimeout(resolve, 300));
     writeFiles({ 'src/shared.js': 'export const shared = (name) => console.warn(name);\n' });
     assert.equal(await sse.waitFor(/^reload/), 'reload ');
@@ -849,14 +849,14 @@ test('cli: help, usage errors, build', async () => {
 
 test('cli: dev builds for production on exit, exits 1 if that fails', async () => {
   const config =
-    "export default ({ mode }) => {\n  if (mode === 'production' && process.env.BUNDLER_TEST_FAIL === 'throw') throw new Error('fail');\n" +
-    "  if (mode === 'production' && process.env.BUNDLER_TEST_FAIL === 'kill') process.kill(process.pid, 'SIGKILL');\n" +
+    "export default ({ mode }) => {\n  if (mode === 'production' && process.env.BORING_TEST_FAIL === 'throw') throw new Error('fail');\n" +
+    "  if (mode === 'production' && process.env.BORING_TEST_FAIL === 'kill') process.kill(process.pid, 'SIGKILL');\n" +
     "  return { input: 'src/lazy.js', outDir: 'dist/cli-dev', esbuild: { logLevel: 'silent' } };\n};\n";
   /** default config file for the passing run, to cover both ways of finding the config */
   writeFiles({ 'boring.config.ts': config, 'dev.config.ts': config });
   for (const [fail, args, expected] of [['', [], 0], ['throw', ['-c', 'dev.config.ts'], 1], ['kill', ['-c', 'dev.config.ts'], 1]] as const) {
     rmSync(join(dir, 'dist/cli-dev'), { recursive: true, force: true });
-    const child = cli([...args], { BUNDLER_TEST_FAIL: fail });
+    const child = cli([...args], { BORING_TEST_FAIL: fail });
     for (let i = 0; !existsSync(join(dir, 'dist/cli-dev/lazy.js')); i++) {
       assert.ok(i < 100, 'no dev build');
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -867,7 +867,7 @@ test('cli: dev builds for production on exit, exits 1 if that fails', async () =
     process.kill(-child.pid!, 'SIGINT');
     const [code] = await once(child, 'exit');
     assert.equal(code, expected);
-    if (!fail) assert.doesNotMatch(read('dist/cli-dev/lazy.js'), /__bundlerLiveReload/);
+    if (!fail) assert.doesNotMatch(read('dist/cli-dev/lazy.js'), /__boringLiveReload/);
   }
   rmSync(join(dir, 'boring.config.ts'));
 });

@@ -4,7 +4,7 @@ import { browserslistToTargets, transform } from 'lightningcss';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BundlerPlugin, LightningcssOptions } from './index.ts';
+import type { BoringPlugin, LightningcssOptions } from './index.ts';
 
 /**
  * CSS pipeline, always on (not a user plugin): compile stylesheets with the plugins' `stylesheet` hooks, run the postcss plugins
@@ -17,7 +17,7 @@ export function styles({
   postcss: postcssPlugins = [],
   lightningcss = {},
 }: {
-  plugins: BundlerPlugin[];
+  plugins: BoringPlugin[];
   browsers: string[];
   postcss?: AcceptedPlugin[];
   lightningcss?: LightningcssOptions;

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FaviconOptions } from 'favilib';
-import type { BundlerPlugin } from '../index.ts';
+import type { BoringPlugin } from '../index.ts';
 import { importPeer } from '../peer.ts';
 
 export type FaviconsOptions = {
@@ -21,7 +21,7 @@ export type FaviconsOptions = {
 /**
  * Favicons and a webmanifest via favilib, once per run, in parallel with the first build
  */
-export function favicons(options: FaviconsOptions): BundlerPlugin {
+export function favicons(options: FaviconsOptions): BoringPlugin {
   return {
     name: 'boring:favicons',
     setup(build) {

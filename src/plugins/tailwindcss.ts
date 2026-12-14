@@ -1,10 +1,10 @@
-import type { BundlerPlugin } from '../index.ts';
+import type { BoringPlugin } from '../index.ts';
 import { importPeer } from '../peer.ts';
 
 /**
  * Tailwind v4 via `@tailwindcss/postcss`. `@source` templates are watched: new classes rebuild the CSS
  */
-export function tailwindcss(): BundlerPlugin {
+export function tailwindcss(): BoringPlugin {
   return {
     name: 'boring:tailwindcss',
     async postcss() {
