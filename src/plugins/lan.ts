@@ -158,7 +158,7 @@ function printLanAccess(activePort: number, accessUrl?: string) {
   /** the detected IP is the container's, unreachable from phones */
   if (!accessUrl && isInsideContainer()) {
     console.warn(
-      `lan(): running inside a container, the LAN URL can't be detected. Pass \`accessUrl\` (host LAN IP + host port mapped to ${activePort}), see https://github.com/hirasso/boring-build/blob/main/docs/examples.md#inside-a-container`,
+      `lan(): running inside a container, the LAN URL can't be detected. Pass \`accessUrl\` (host LAN IP + host port mapped to ${activePort}), see https://github.com/hirasso/boring-bundler/blob/main/docs/examples.md#inside-a-container`,
     );
     return;
   }

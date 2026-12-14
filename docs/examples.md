@@ -5,7 +5,7 @@
 Herd, MAMP, Valet, … The site and the bundler run on the same machine.
 
 ```js
-import { defineConfig, tailwindcss, lan } from 'boring-build';
+import { defineConfig, tailwindcss, lan } from 'boring-bundler';
 
 export default defineConfig({
   input: ['src/js/*.ts', 'src/css/[!_]*.css'],
@@ -28,7 +28,7 @@ DDEV, devcontainers, Docker, … The bundler runs inside the container, the brow
 - The container sees neither the host's LAN IP nor its mapped port: pass in [`accessUrl`](plugins/lan.md#accessurl), e.g. `http://192.168.1.5:32771`
 
 ```js
-import { defineConfig, sass, lan } from 'boring-build';
+import { defineConfig, sass, lan } from 'boring-bundler';
 
 export default defineConfig({
   input: 'src/*.{ts,scss}',
@@ -45,7 +45,7 @@ export default defineConfig({
 For pages that load the bundles without `type="module"`.
 
 ```js
-import { defineConfig, sass } from 'boring-build';
+import { defineConfig, sass } from 'boring-bundler';
 
 export default defineConfig({
   input: ['src/js/*.js', 'src/css/[!_]*.scss'],
@@ -61,7 +61,7 @@ export default defineConfig({
 `defineConfig` also takes a function. `command`: `serve` (watch mode) or `build`, `mode`: `development` or `production`.
 
 ```js
-import { defineConfig, favicons } from 'boring-build';
+import { defineConfig, favicons } from 'boring-bundler';
 
 export default defineConfig(({ command }) => ({
   input: 'src/*.ts',
@@ -81,7 +81,7 @@ SITE_URL=https://my-site.test
 ```
 
 ```js
-import { defineConfig } from 'boring-build';
+import { defineConfig } from 'boring-bundler';
 
 export default defineConfig({
   input: 'src/*.ts',

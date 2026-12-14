@@ -1,8 +1,8 @@
-# boring-build
+# boring-bundler
 
-[![Latest Version on npm](https://img.shields.io/npm/v/boring-build.svg?color=3ef09d)](https://www.npmjs.com/package/boring-build)
-[![Test Status](https://img.shields.io/github/actions/workflow/status/hirasso/boring-build/tests.yml?label=tests&color=3ef09d)](https://github.com/hirasso/boring-build/actions/workflows/tests.yml)
-[![Test Coverage](https://img.shields.io/badge/coverage-100%25-3ef09d)](https://github.com/hirasso/boring-build/actions/workflows/tests.yml)
+[![Latest Version on npm](https://img.shields.io/npm/v/boring-bundler.svg?color=3ef09d)](https://www.npmjs.com/package/boring-bundler)
+[![Test Status](https://img.shields.io/github/actions/workflow/status/hirasso/boring-bundler/tests.yml?label=tests&color=3ef09d)](https://github.com/hirasso/boring-bundler/actions/workflows/tests.yml)
+[![Test Coverage](https://img.shields.io/badge/coverage-100%25-3ef09d)](https://github.com/hirasso/boring-bundler/actions/workflows/tests.yml)
 
 "No BS" bundler for sites whose HTML comes from a server. Fixed-name bundles, live reload with CSS injection, LAN proxy for phone access.
 
@@ -22,10 +22,10 @@
 ## Install
 
 ```sh
-npm i -D boring-build
-pnpm add -D boring-build --allow-build=esbuild
-yarn add -D boring-build
-bun add -d boring-build
+npm i -D boring-bundler
+pnpm add -D boring-bundler --allow-build=esbuild
+yarn add -D boring-bundler
+bun add -d boring-bundler
 ```
 
 ## Usage
@@ -41,7 +41,7 @@ boring dev --config path/to/boring.config.ts
 Put a `boring.config.ts` in your cwd to configure your setup, for example:
 
 ```js
-import { defineConfig, tailwindcss } from 'boring-build';
+import { defineConfig, tailwindcss } from 'boring-bundler';
 
 export default defineConfig({
   input: ['src/js/*.ts', 'src/css/[!_]*.css'],
