@@ -179,7 +179,7 @@ importers:
         specifier: ^4.0.0
         version: 4.0.0(browserslist@4.29.6)(esbuild@0.28.2)(supports-color@7.2.0)
       postcss:
-        specifier: ^8.5.32
+        specifier: ^8.5.34
         version: 8.5.34
       postcss-preset-env:
         specifier: ^11.6.2
