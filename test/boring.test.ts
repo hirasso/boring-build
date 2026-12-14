@@ -729,18 +729,19 @@ test('lan(): inside a container without accessUrl, warns instead of printing the
     const output = (calls: typeof log.mock.calls) => calls.map((call) => String(call.arguments[0])).join('\n');
     return { logged: output(log.mock.calls), warned: output(warn.mock.calls) };
   };
-  const fakeFiles = (files: Record<string, string>) => {
-    mock.method(fs, 'existsSync', (path: string) => path in files);
-    mock.method(fs, 'readFileSync', (path: string) => {
-      if (!(path in files)) throw new Error(`ENOENT: ${path}`);
-      return files[path];
-    });
-    syncBuiltinESMExports();
-  };
+  /** mocked once: re-mocking a mock makes restoreAll() restore the earlier mock, leaking it into later tests */
+  let files: Record<string, string> = {};
+  const fakeFiles = (fake: Record<string, string>) => (files = fake);
+  mock.method(fs, 'existsSync', (path: string) => path in files);
+  mock.method(fs, 'readFileSync', (path: string) => {
+    if (!(path in files)) throw new Error(`ENOENT: ${path}`);
+    return files[path];
+  });
+  syncBuiltinESMExports();
   try {
     const containers: Record<string, string>[] = [{ '/.dockerenv': '' }, { '/run/.containerenv': '' }, { '/proc/self/cgroup': '12:pids:/docker/abc' }];
-    for (const files of containers) {
-      fakeFiles(files);
+    for (const container of containers) {
+      fakeFiles(container);
       const { logged, warned } = await start();
       assert.match(warned, /running inside a container.*mapped to 3400/);
       assert.equal(logged, '');
