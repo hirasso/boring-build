@@ -347,6 +347,8 @@ export async function watch(config: UserConfig) {
 
   /** content hashes of the last build's output files */
   const outputHashes = new Map<string, string>();
+  /** outputs of the last build, incl. maps */
+  let previousOutputs = new Set<string>();
   /** a `refresh` rebuild is running: it reloads when done */
   let refreshing = false;
   const { promise: firstBuild, resolve: onFirstBuild } = Promise.withResolvers();
@@ -372,6 +374,16 @@ export async function watch(config: UserConfig) {
         return isChanged;
       });
 
+  /** delete outputs the last build wrote but this one didn't, e.g. chunks with an old hash */
+  const removeStaleOutputs = (metafile: esbuild.Metafile) => {
+    const outputs = new Set(Object.keys(metafile.outputs));
+    for (const file of previousOutputs.difference(outputs)) {
+      rmSync(file, { force: true });
+      outputHashes.delete(file);
+    }
+    previousOutputs = outputs;
+  };
+
   const reloadPlugin: esbuild.Plugin = {
     name: 'boring:reload',
     setup(build) {
@@ -389,6 +401,7 @@ export async function watch(config: UserConfig) {
           log(styleText('red', '✘'), `build failed ${duration}`);
           return;
         }
+        removeStaleOutputs(result.metafile);
         const changed = getChangedOutputs(result.metafile).map((file) => basename(file));
         const isCssOnly = changed.every((file) => file.endsWith('.css'));
         /** `refresh` rebuilds: the watcher logs and reloads */

@@ -383,7 +383,7 @@ async function listen(url: string) {
   return { waitFor, close: () => controller.abort() };
 }
 
-test('watch: css injection, reload, refresh, one reload client with splitting', async () => {
+test('watch: css injection, reload, refresh, one reload client with splitting, stale chunks removed', async () => {
   const watcher = await watch({
     input: ['src/{main,admin}.js', 'src/style.scss', 'src/tw.css'],
     outDir: 'dist/dev',
@@ -407,6 +407,9 @@ test('watch: css injection, reload, refresh, one reload client with splitting', 
 
     writeFiles({ 'src/shared.js': 'export const shared = (name) => console.info(name);\n' });
     assert.equal(await sse.waitFor(/^reload/), 'reload ');
+    const chunks = readdirSync(join(dir, 'dist/dev')).filter((file) => file.startsWith('chunk-'));
+    assert.ok(!chunks.includes(chunk), chunks.join());
+    assert.equal(chunks.filter((file) => file.endsWith('.js')).length, 1, chunks.join());
 
     writeFiles({ 'templates/index.php': '<div class="grid-cols-9"></div>\n' });
     assert.equal(await sse.waitFor(/^reload/), 'reload ');
