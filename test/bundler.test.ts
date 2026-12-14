@@ -357,6 +357,41 @@ test('flat output for entries from different folders', async () => {
   assert.deepEqual(readdirSync(join(dir, 'dist/flat')).sort(), ['front.css', 'front.js']);
 });
 
+test("cacheBusting: 'query' writes a manifest with content hashes, also for CSS bundles", async () => {
+  writeFiles({ 'src/styled.js': "import './plain.css';\nconsole.log('styled');\n" });
+  await build({
+    input: ['src/{main,styled}.js', 'src/style.scss'],
+    outDir: 'dist/query',
+    cacheBusting: 'query',
+    plugins: [sass()],
+    esbuild: { logLevel: 'silent' },
+  });
+  const manifest = JSON.parse(read('dist/query/manifest.json'));
+  assert.deepEqual(Object.keys(manifest).sort(), ['main.js', 'style.css', 'styled.css', 'styled.js']);
+  for (const [name, file] of Object.entries(manifest)) assert.match(String(file), new RegExp(`^${name}\\?v=[0-9a-f]{8}$`));
+
+  writeFiles({ 'src/styled.js': "import './plain.css';\nconsole.log('changed');\n" });
+  await build({ input: 'src/styled.js', outDir: 'dist/query', cacheBusting: 'query', esbuild: { logLevel: 'silent' } });
+  const changed = JSON.parse(read('dist/query/manifest.json'));
+  assert.notEqual(changed['styled.js'], manifest['styled.js']);
+  assert.equal(changed['styled.css'], manifest['styled.css']);
+});
+
+test("cacheBusting: 'filename' hashes entry names in production only, no manifest after failed builds", async () => {
+  const config = { input: 'src/{main,styled}.js', outDir: 'dist/hashed', cacheBusting: 'filename', esbuild: { logLevel: 'silent' } } as const;
+  await build(config);
+  const manifest = JSON.parse(read('dist/hashed/manifest.json'));
+  assert.match(manifest['main.js'], /^main-[A-Z0-9]{8}\.js$/);
+  assert.match(manifest['styled.css'], /^styled-[A-Z0-9]{8}\.css$/);
+  for (const file of Object.values<string>(manifest)) assert.ok(existsSync(join(dir, 'dist/hashed', file)), file);
+
+  assert.equal(getBuildOptions(config, 'development').entryNames, '[name]');
+
+  writeFiles({ 'src/syntax-error.js': 'const = 1;\n' });
+  await assert.rejects(build({ ...config, input: 'src/syntax-error.js', outDir: 'dist/failed' }));
+  assert.ok(!existsSync(join(dir, 'dist/failed/manifest.json')));
+});
+
 test('emptyOutDir', async () => {
   writeFiles({ 'dist/keep/foreign.txt': 'x' });
   await build({ input: 'src/main.js', outDir: 'dist/keep', emptyOutDir: false, esbuild: { logLevel: 'silent' } });

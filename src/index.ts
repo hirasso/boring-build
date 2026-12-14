@@ -17,6 +17,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
   watch as watchFs,
   type FSWatcher,
 } from 'node:fs';
@@ -83,6 +84,8 @@ export type UserConfig = {
   format?: 'esm' | 'iife';
   /** shared + dynamic-import chunks, default: on for `esm` */
   splitting?: boolean;
+  /** write `manifest.json` (entry → file): `query` appends `?v=<hash>`, `filename` hashes entry names in production */
+  cacheBusting?: 'query' | 'filename';
   /** globs whose changes reload the browser, e.g. `**\/*.php` */
   refresh?: string | string[];
   /** site URL: printed on start, proxied by `lan()` */
@@ -192,7 +195,7 @@ export function getBuildOptions(
   internalPlugins: esbuild.Plugin[] = [],
 ): esbuild.BuildOptions {
   const isProduction = mode === 'production';
-  const { format = 'esm', splitting = format === 'esm', esbuild: extra = {} } = config;
+  const { format = 'esm', splitting = format === 'esm', cacheBusting, esbuild: extra = {} } = config;
   if (splitting && format !== 'esm') throw new Error('`splitting` needs `format: "esm"`');
   const plugins = getPlugins(config);
   const browsers = browserslist();
@@ -207,8 +210,8 @@ export function getBuildOptions(
     bundle: true,
     format,
     splitting,
-    /** flat output, also for entries from different folders */
-    entryNames: '[name]',
+    /** flat output, also for entries from different folders. Fixed names in dev: CSS injection matches them */
+    entryNames: cacheBusting === 'filename' && isProduction ? '[name]-[hash]' : '[name]',
     chunkNames: '[name]-[hash]',
     target: resolveToEsbuildTarget(browsers, { printUnknownTargets: false }),
     minify: isProduction,
@@ -229,6 +232,8 @@ export function getBuildOptions(
     plugins: [
       styles({ plugins, browsers, postcss: config.postcss, lightningcss: config.lightningcss }),
       ...plugins.filter((plugin): plugin is esbuild.Plugin => !!plugin.setup),
+      /** before the reload plugin: the manifest must be up to date when browsers reload */
+      ...(cacheBusting ? [manifestPlugin(config.outDir, entryPoints)] : []),
       ...internalPlugins,
     ],
     logLevel: 'info',
@@ -239,6 +244,37 @@ export function getBuildOptions(
     loader: { ...options.loader, ...extra.loader },
     define: { ...options.define, ...extra.define },
     plugins: [...options.plugins, ...(extra.plugins ?? [])],
+  };
+}
+
+/**
+ * Write `manifest.json` to `outDir`: entry name (`main.js`, `main.css`) → file, `?v=<content hash>` for fixed names
+ */
+function manifestPlugin(outDir: string, entryFiles: string[]): esbuild.Plugin {
+  /** dynamic-import chunks have an `entryPoint` too */
+  const entryPoints = new Set(entryFiles.map((file) => resolve(file)));
+  const getFile = (output: string, isHashed: boolean) =>
+    isHashed
+      ? basename(output)
+      : `${basename(output)}?v=${createHash('md5').update(readFileSync(output)).digest('hex').slice(0, 8)}`;
+  return {
+    name: 'boring:manifest',
+    setup(build) {
+      build.initialOptions.metafile = true;
+      const isHashed = String(build.initialOptions.entryNames).includes('[hash]');
+
+      build.onEnd((result) => {
+        if (!result.metafile) return;
+        const manifest: Record<string, string> = {};
+        for (const [output, { entryPoint, cssBundle }] of Object.entries(result.metafile.outputs)) {
+          if (!entryPoint || !entryPoints.has(resolve(entryPoint))) continue;
+          const name = basename(entryPoint, extname(entryPoint));
+          manifest[`${name}${extname(output)}`] = getFile(output, isHashed);
+          if (cssBundle) manifest[`${name}.css`] = getFile(cssBundle, isHashed);
+        }
+        writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+      });
+    },
   };
 }
 
