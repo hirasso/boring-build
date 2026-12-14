@@ -1,5 +1,11 @@
 # boring-bundler
 
+## 0.5.0
+
+### Minor Changes
+
+- 1100dc5: The package is now called `boring-build` (formerly `boring-bundler`). CLI, config file and plugins stay the same. The `BundlerPlugin` type is now called `BoringPlugin`
+
 ## 0.4.0
 
 ### Minor Changes
