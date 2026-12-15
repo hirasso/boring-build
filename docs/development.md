@@ -9,6 +9,10 @@ pnpm fallow     # dead code, duplication, complexity (https://fallow.tools)
 pnpm demo       # watch mode on demo/, to see the CLI output (demo/README.md)
 ```
 
+## Issues, PRs, commits (agents)
+
+The repo is public. Never mention private things in issues, PRs, commits, changesets or docs: client/project names (→ "WordPress site A"), private skills or scripts, internal hosts, local paths.
+
 ## Docs
 
 A change to options, plugins, hooks or recipes updates, in the same commit:
