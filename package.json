@@ -40,6 +40,7 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
+    "lint:docs": "lychee --offline '*.md' 'demo/*.md' 'docs/**/*.md'",
     "fallow": "fallow",
     "prepack": "pnpm build"
   },

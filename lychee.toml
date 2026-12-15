@@ -1,0 +1,8 @@
+# @see https://lychee.cli.rs/guides/config/
+include_fragments = "full"
+exclude_all_private = true
+# blocks bots with 403
+exclude = ['^https://www\.npmjs\.com/']
+exclude_path = ['^CHANGELOG\.md$']
+cache = true
+max_cache_age = "2d"

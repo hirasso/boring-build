@@ -4,6 +4,7 @@
 pnpm test       # node:test, fixture in tmp/. Requires 100% coverage, always (lines, branches, functions; browser-only code: `node:coverage disable`)
 pnpm typecheck
 pnpm lint       # oxlint + ESLint Stylistic (--fix: lint:fix), on commit via lefthook (once: pnpm exec lefthook install)
+pnpm lint:docs  # local links + #anchors in markdown, via lychee (once: brew install lychee); CI also checks external URLs
 pnpm fallow     # dead code, duplication, complexity (https://fallow.tools)
 pnpm demo       # watch mode on demo/, to see the CLI output (demo/README.md)
 ```
