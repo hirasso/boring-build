@@ -1,0 +1,35 @@
+# Development
+
+```sh
+pnpm test       # node:test, fixture in tmp/. Requires 100% coverage, always (lines, branches, functions; browser-only code: `node:coverage disable`)
+pnpm typecheck
+pnpm lint       # oxlint + ESLint Stylistic (--fix: lint:fix), on commit via lefthook (once: pnpm exec lefthook install)
+pnpm fallow     # dead code, duplication, complexity (https://fallow.tools)
+pnpm demo       # watch mode on demo/, to see the CLI output (demo/README.md)
+```
+
+## Changesets
+
+Every user-facing change gets one: `pnpm changeset`, or a file in `.changeset/`. Releases run via CI (version PR, then publish on merge).
+
+- Write from the user's view and describe changed behavior as a change: "`emptyOutDir` now skips …", not "`emptyOutDir` skips …" or "Fix `emptyOutDir`"
+- New features: `minor`, "New option `x` …", "New plugin `x()` …"
+- Breaking changes (while on 0.x): `minor`, prefixed with "Breaking:", plus how to migrate (`old` → `new`)
+- Fixes and small changes: `patch`
+- Short, no trailing period. Details (e.g. migration steps) as a sub-list
+- New behavior (options, plugins, hooks) gets a fenced `ts` example below the summary line, e.g.:
+
+  ````md
+  ---
+  'boring-bundler': minor
+  ---
+
+  New option `cacheBusting` writes `outDir/manifest.json`
+
+  ```ts
+  export default defineConfig({
+    cacheBusting: 'query',
+  });
+  ```
+  ````
+- Dependency updates: added to Renovate PRs automatically (`.github/workflows/renovate-sync.yml`)

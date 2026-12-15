@@ -143,10 +143,4 @@ Live reload needs at least one JS bundle on the page: dev builds prepend the cli
 
 ## Development
 
-```sh
-pnpm test       # node:test, fixture in tmp/. Requires 100% coverage, always (lines, branches, functions; browser-only code: `node:coverage disable`)
-pnpm typecheck
-pnpm lint       # oxlint + ESLint Stylistic (--fix: lint:fix), on commit via lefthook (once: pnpm exec lefthook install)
-pnpm fallow     # dead code, duplication, complexity (https://fallow.tools)
-pnpm demo       # watch mode on demo/, to see the CLI output (demo/README.md)
-```
+See [DEVELOPMENT.md](DEVELOPMENT.md).

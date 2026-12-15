@@ -14,3 +14,5 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 - [docs/plugins/custom-plugins.md](docs/plugins/custom-plugins.md): esbuild plugins and bundler hooks
 
 Types: `dist/index.d.ts`.
+
+Working on boring-bundler itself: [DEVELOPMENT.md](DEVELOPMENT.md) (repo only, not in the npm package).
