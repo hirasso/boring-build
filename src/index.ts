@@ -8,7 +8,7 @@ import { resolveToEsbuildTarget } from 'esbuild-plugin-browserslist';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { parseEnv, styleText } from 'node:util';
-import { basename, extname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { getContentHash, isHashed } from './hash.ts';
@@ -240,6 +240,7 @@ export function getBuildOptions(
       ...plugins.flatMap(({ name, setup }) => (setup ? [{ name, setup }] : [])),
       /** before the reload plugin: the manifest must be up to date when browsers reload */
       ...(hash ? [manifestPlugin(config.outDir, entryPoints, plugins)] : []),
+      hintsPlugin(),
       ...internalPlugins,
     ],
     logLevel: 'info',
@@ -251,6 +252,41 @@ export function getBuildOptions(
     define: { ...options.define, ...extra.define },
     plugins: [...options.plugins, ...(extra.plugins ?? [])],
   };
+}
+
+/**
+ * Hints for common migration errors, printed after esbuild's messages (`onEnd` runs after it logs).
+ * Not `onResolve`: a JS resolver on every import slows down every build
+ */
+function hintsPlugin(): esbuild.Plugin {
+  return {
+    name: 'boring:hints',
+    setup(build) {
+      build.onEnd(({ errors }) => {
+        if (build.initialOptions.logLevel === 'silent') return;
+        const hints = [getTargetsHint(errors), ...errors.map(getExtensionHint)].filter(Boolean);
+        for (const hint of new Set(hints)) console.error(`${styleText('yellow', 'Hint:')} ${hint}\n`);
+      });
+    },
+  };
+}
+
+/** esbuild's "configured target environment" errors don't say the targets come from browserslist */
+function getTargetsHint(errors: esbuild.Message[]) {
+  const targets = new Set(errors.flatMap(({ text }) => text.match(/configured target environment \((.+?)\)/)?.[1] ?? []));
+  if (!targets.size) return;
+  return `the target environment comes from browserslist (\`.browserslistrc\` or "browserslist" in package.json, check with \`npx browserslist\`). Raise the oldest versions in it: ${[...targets].join(', ')}`;
+}
+
+/** `import './scss/foo'`: esbuild only tries `.tsx .ts .jsx .js .css .json`, Vite/webpack setups often more */
+function getExtensionHint({ text, location }: esbuild.Message) {
+  const path = text.match(/^Could not resolve "(\.{1,2}\/[^"]+)"$/)?.[1];
+  if (!path || !location) return;
+  const dir = resolve(dirname(location.file), dirname(path));
+  const name = basename(path);
+  const files = existsSync(dir) ? readdirSync(dir).filter((file) => [`${name}.`, `_${name}.`].some((prefix) => file.startsWith(prefix))) : [];
+  if (!files.length) return;
+  return `add the extension: ${files.map((file) => `"${dirname(path)}/${file}"`).join(' or ')} ("${path}" in ${location.file})`;
 }
 
 /**

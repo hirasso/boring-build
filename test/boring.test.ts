@@ -177,13 +177,42 @@ test('resolves development/production export conditions from the mode, keeps mod
 test('getBuildOptions: plugins skip falsy values, flatten arrays', () => {
   const [a, b, c] = ['a', 'b', 'c'].map((name) => ({ name, setup() {} }));
   const options = getBuildOptions({ input: 'src/main.js', outDir: 'x', plugins: [a, false, [b, null, [c]], undefined] }, 'production');
-  assert.deepEqual(options.plugins?.slice(1).map((plugin) => plugin.name), ['a', 'b', 'c']);
+  assert.deepEqual(options.plugins?.slice(1, 4).map((plugin) => plugin.name), ['a', 'b', 'c']);
 });
 
 test('import.meta.env.MODE, DEV and PROD', async () => {
   writeFiles({ 'src/env.js': 'console.log(import.meta.env.MODE, import.meta.env.DEV, import.meta.env.PROD);\n' });
   await build({ input: 'src/env.js', outDir: 'dist/env', esbuild: { logLevel: 'silent' } });
   assert.match(read('dist/env/env.js'), /console\.log\("production",!1,!0\)/);
+});
+
+test('hints: browserslist for target errors, extensions for unresolved imports, unless silent', async (t) => {
+  const error = t.mock.method(console, 'error', () => {});
+  const getHints = () => error.mock.calls.map((call) => String(call.arguments[0]));
+  writeFiles({
+    'src/hints.js': "import './hints/sub';\nimport './hints/partial';\nimport '../src/hints/sub';\nimport './hints/none';\nimport './missing/x';\nconst { a = 1 } = {};\nconsole.log(a);\n",
+    'src/hints/sub.scss': '',
+    'src/hints/_partial.scss': '',
+    'src/hints/unrelated.scss': '',
+  });
+  const config = { input: 'src/hints.js', outDir: 'dist/hints' };
+  await assert.rejects(build({ ...config, esbuild: { logLevel: 'silent' } }));
+  assert.deepEqual(getHints(), []);
+  /** esbuild prints its errors to stderr directly */
+  await assert.rejects(build({ ...config, esbuild: { logLevel: 'error' } }));
+  assert.equal(getHints().length, 4);
+  assert.match(getHints()[0]!, /comes from browserslist .*: "safari13"/);
+  assert.match(getHints()[1]!, /add the extension: "\.\/hints\/sub\.scss" \("\.\/hints\/sub" in src\/hints\.js\)/);
+  assert.match(getHints()[2]!, /add the extension: "\.\/hints\/_partial\.scss"/);
+  assert.match(getHints()[3]!, /add the extension: "\.\.\/src\/hints\/sub\.scss"/);
+
+  /** errors without a location, e.g. from plugins */
+  error.mock.resetCalls();
+  const plugin = getBuildOptions({ input: 'src/main.js', outDir: 'x' }, 'production').plugins!.find(({ name }) => name === 'boring:hints')!;
+  let onEnd: (result: { errors: Partial<esbuild.Message>[] }) => void = () => {};
+  await plugin.setup({ initialOptions: {}, onEnd: (callback: typeof onEnd) => (onEnd = callback) } as unknown as PluginBuild);
+  onEnd({ errors: [{ text: 'Could not resolve "./hints/sub"', location: null }] });
+  assert.deepEqual(getHints(), []);
 });
 
 test('emptyOutDir: never the project root, outside of it or a folder with entry files', async () => {
