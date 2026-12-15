@@ -25,8 +25,10 @@ import {
   tailwindcss,
   watch,
   type BoringPlugin,
+  type LightningcssOptions,
   type UserConfig,
 } from '../src/index.ts';
+import postcss from 'postcss';
 import { importPeer } from '../src/peer.ts';
 import { SassString } from 'sass';
 import { Features } from 'lightningcss';
@@ -336,6 +338,71 @@ test('lightningcss options, postcss plugins before Lightning CSS, its warnings',
   assert.deepEqual(
     warnings.map(({ text, location }) => [text, location?.file, location?.line]),
     [["'hovr' is not recognized as a valid pseudo-class. Did you mean '::hovr' (pseudo-element) or is this a typo?", 'src/warn.css', 1]],
+  );
+});
+
+test('style errors and warnings point to the source, with or without source maps', async () => {
+  writeFiles({
+    'src/ie.css': '.a { color: red; }\n.b {\n  *zoom: 1;\n}\n',
+    'src/ie.js': "import './ie.css';\nimport './ie.scss';\n",
+    'src/ie.scss': '@use "ie-partial";\n.c { color: red; }\n',
+    'src/_ie-partial.scss': '.d { color: red; }\n.e {\n  *zoom: 1;\n}\n',
+    'src/virtual.scss': '@use "vzoom";\n',
+    'src/warn.scss': '$c: red;\n\n.a:hovr { color: $c; }\n',
+    'src/undefined.scss': '.a {\n  color: $nope;\n}\n',
+    'src/virtual-undefined.scss': '@use "vundefined";\n',
+    'src/unclosed.css': '.a {\n  color: red;\n',
+  });
+  const virtual = {
+    canonicalize: (url: string) => (['vzoom', 'vundefined'].includes(url) ? new URL(`virtual:${url}`) : null),
+    load: (url: URL) => ({ contents: url.pathname === 'vundefined' ? '.v { color: $nope; }' : '.v { *zoom: 1; }', syntax: 'scss' as const }),
+  };
+  const getMessages = async (input: string, sourcemap: boolean, config: Partial<UserConfig> = {}) => {
+    const { errors, warnings } = await build({
+      input,
+      outDir: 'dist/errors',
+      plugins: [sass({ importers: [virtual] })],
+      ...config,
+      esbuild: { sourcemap, logLevel: 'silent' },
+    }).catch((error: { errors: esbuild.Message[] }) => ({ errors: error.errors, warnings: [] }));
+    return [...errors, ...warnings]
+      .map(({ text, location, notes }) => [
+        text,
+        location && `${location.file}:${location.line}:${location.column} ${location.lineText}`,
+        ...notes.map((note) => note.text).filter((note) => !note.startsWith('The plugin')),
+      ])
+      .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  };
+
+  for (const sourcemap of [false, true]) {
+    assert.deepEqual(await getMessages('src/ie.js', sourcemap), [
+      ['Unexpected token Semicolon', 'src/_ie-partial.scss:3:2   *zoom: 1;'],
+      ['Unexpected token Semicolon', 'src/ie.css:3:10   *zoom: 1;'],
+    ]);
+    assert.deepEqual(await getMessages('src/warn.scss', sourcemap), [
+      [
+        "'hovr' is not recognized as a valid pseudo-class. Did you mean '::hovr' (pseudo-element) or is this a typo?",
+        'src/warn.scss:3:0 .a:hovr { color: $c; }',
+      ],
+    ]);
+  }
+  assert.deepEqual(await getMessages('src/virtual.scss', false), [['Unexpected token Semicolon', 'data:;charset=utf-8,.v%20%7B%20*zoom:%201;%20%7D:1:5 .v { *zoom: 1; }']]);
+
+  assert.deepEqual(await getMessages('src/undefined.scss', false), [
+    ['Undefined variable.', 'src/undefined.scss:2:9   color: $nope;', 'src/undefined.scss 2:10  root stylesheet'],
+  ]);
+  assert.deepEqual((await getMessages('src/virtual-undefined.scss', false))[0]?.[1], 'virtual:vundefined:1:12 .v { color: $nope; }');
+  assert.deepEqual(await getMessages('src/unclosed.css', false, { postcss: [{ postcssPlugin: 'noop' }] }), [
+    ['Unclosed block', 'src/unclosed.css:1:0 .a {'],
+  ]);
+  assert.deepEqual(
+    await getMessages('src/plain.css', false, { postcss: [{ postcssPlugin: 'throws', Once: () => { throw new postcss.CssSyntaxError('no position'); } }] }),
+    [['throws: <css input>: no position', null]],
+  );
+  /** Lightning CSS errors without a position */
+  assert.deepEqual(
+    await getMessages('src/plain.css', false, { lightningcss: { cssModules: { pattern: '[foo]' } } as LightningcssOptions }),
+    [['Error parsing CSS modules pattern: unknown placeholder "[foo]" at index 0', null]],
   );
 });
 

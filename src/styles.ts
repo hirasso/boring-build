@@ -37,11 +37,11 @@ export function styles({
       const outDir = resolve(build.initialOptions.outdir ?? '.');
       const isOutput = (path: string) => path === outDir || path.startsWith(`${outDir}${sep}`);
 
-      const runPostcss = async (processor: postcss.Processor, css: string, path: string, map?: string) => {
+      const runPostcss = async (processor: postcss.Processor, css: string, path: string, maps: boolean, map?: string) => {
         const result = await processor.process(css, {
           from: path,
           to: path,
-          map: sourcemap && { prev: map ?? false, inline: false, annotation: false, sourcesContent: true },
+          map: maps && { prev: map ?? false, inline: false, annotation: false, sourcesContent: true },
         });
         /**
          * Tailwind's `@source` files: esbuild then rebuilds on template changes, new files included.
@@ -59,67 +59,91 @@ export function styles({
       const process = async (
         css: string,
         path: string,
+        maps: boolean,
         map?: string,
         watchFiles: string[] = [],
       ): Promise<esbuild.OnLoadResult & { watchFiles: string[] }> => {
         const watchDirs: string[] = [];
         if (processor) {
-          const result = await runPostcss(processor, css, path, map);
+          const result = await runPostcss(processor, css, path, maps, map);
           ({ css, map } = result);
           watchFiles.push(...result.watchFiles);
           watchDirs.push(...result.watchDirs);
         }
 
-        const result = transform({
-          targets,
-          ...lightningcss,
-          filename: path,
-          projectRoot: dirname(path),
-          code: Buffer.from(css),
-          sourceMap: sourcemap,
-          inputSourceMap: map,
-        });
+        /** Lightning CSS positions point into the CSS it got: map them back to the source */
+        const getLocation = ({ line, column }: { line: number; column: number }): esbuild.PartialMessage['location'] => {
+          const origin = map && new postcss.Input(css, { from: path, map: { prev: map } }).origin(line, column);
+          if (!origin) return getFileLocation(path, line, column, css);
+          return getFileLocation(origin.file ?? origin.url, origin.line, origin.column, origin.source);
+        };
+
+        let result: ReturnType<typeof transform>;
+        try {
+          result = transform({
+            targets,
+            ...lightningcss,
+            filename: path,
+            projectRoot: dirname(path),
+            code: Buffer.from(css),
+            sourceMap: maps,
+            inputSourceMap: map,
+          });
+        } catch (error) {
+          const { loc } = error as { loc?: { line: number; column: number } };
+          if (!loc) throw error;
+          return { errors: [{ text: (error as Error).message, location: getLocation(loc) }], watchFiles, watchDirs };
+        }
         let contents = result.code.toString();
         if (result.map) contents += `\n/*# sourceMappingURL=data:application/json;base64,${Buffer.from(result.map).toString('base64')} */\n`;
         /** `:global`/`:local` are esbuild's (CSS Modules), unknown to Lightning CSS */
         const warnings = result.warnings
           .filter(({ value }) => !['global', 'local'].includes((value as { value?: unknown } | undefined)?.value as string))
-          .map(({ message, loc }) => ({ text: message, location: { file: path, line: loc.line, column: loc.column - 1 } }));
+          .map(({ message, loc }) => ({ text: message, location: getLocation(loc) }));
 
         const loader = /\.module\.[^./]+$/.test(path) ? 'local-css' : 'css';
         return { contents, loader, resolveDir: dirname(path), watchFiles, watchDirs, warnings };
+      };
+
+      type GetResult = (maps: boolean) => ReturnType<typeof process>;
+
+      /** without maps, messages point into compiled CSS: compile again with maps (only then, maps cost time) */
+      const getMappedResult = async (getResult: GetResult) => {
+        const result = await getResult(sourcemap);
+        if (sourcemap || !(result.errors?.length || result.warnings?.length)) return result;
+        const { errors, warnings } = await getResult(true);
+        return { ...result, errors, warnings };
       };
 
       /**
        * esbuild snapshots watched files only after onLoad returns: a change while loading would be lost.
        * Load again if one changed in the meantime
        */
-      const load = async (path: string, getResult: () => ReturnType<typeof process>) => {
+      const load = async (path: string, getResult: GetResult) => {
         for (let attempt = 1; ; attempt++) {
           /** Linux mtimes come from a coarse clock, up to one 10ms tick behind Date.now() */
           const start = Date.now() - 10;
           try {
-            const result = await getResult();
+            const result = await getMappedResult(getResult);
             const files = [path, ...result.watchFiles];
             const isStale = files.some((file) => (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0) >= start);
             if (!isStale || attempt === 3) return result;
           } catch (error) {
-            /** sass errors: watch the broken file, else fixing a partial wouldn't rebuild */
-            const url: unknown = (error as { span?: { url?: unknown } }).span?.url;
-            const watchFiles = url instanceof URL && url.protocol === 'file:' ? [fileURLToPath(url)] : [];
-            return { errors: [{ text: error instanceof Error ? error.message : String(error) }], watchFiles };
+            return { errors: [getErrorMessage(error)], watchFiles: getErrorWatchFiles(error) };
           }
         }
       };
 
-      build.onLoad({ filter: /\.css$/ }, (args) => load(args.path, () => process(readFileSync(args.path, 'utf8'), args.path)));
+      build.onLoad({ filter: /\.css$/ }, (args) =>
+        load(args.path, (maps) => process(readFileSync(args.path, 'utf8'), args.path, maps)),
+      );
 
       for (const { stylesheet } of plugins) {
         if (!stylesheet) continue;
         build.onLoad({ filter: stylesheet.filter }, (args) =>
-          load(args.path, async () => {
-            const { css, map, watchFiles } = await stylesheet.compile(args.path, { sourcemap });
-            return process(css, args.path, typeof map === 'object' ? JSON.stringify(map) : map, watchFiles);
+          load(args.path, async (maps) => {
+            const { css, map, watchFiles } = await stylesheet.compile(args.path, { sourcemap: maps });
+            return process(css, args.path, maps, typeof map === 'object' ? JSON.stringify(map) : map, watchFiles);
           }),
         );
       }
@@ -131,3 +155,35 @@ export function styles({
     },
   };
 }
+
+/** esbuild location from 1-based line and column, with the line's text for the code frame */
+function getFileLocation(file: string, line: number, column: number, source?: string): esbuild.PartialMessage['location'] {
+  return { file, line, column: column - 1, lineText: source?.split('\n')[line - 1] };
+}
+
+/** sass and PostCSS errors: their message and position, without the position repeated in the text */
+function getErrorMessage(error: unknown): esbuild.PartialMessage {
+  const sassMessage = getSassMessage(error);
+  if (sassMessage) return sassMessage;
+  if (error instanceof postcss.CssSyntaxError && error.file && error.line && error.column) {
+    return { text: error.reason, location: getFileLocation(error.file, error.line, error.column, error.source) };
+  }
+  return { text: error instanceof Error ? error.message : String(error) };
+}
+
+function getSassMessage(error: unknown): esbuild.PartialMessage | undefined {
+  const { sassMessage, sassStack, span } = error as { sassMessage?: string; sassStack: string; span?: SassSpan };
+  if (!sassMessage || !span?.url) return;
+  const { line, column } = span.start;
+  const file = span.url.protocol === 'file:' ? fileURLToPath(span.url) : span.url.href;
+  const location = { file, line: line + 1, column, lineText: span.context?.split('\n')[0] };
+  return { text: sassMessage, location, notes: [{ text: sassStack.trim() }] };
+}
+
+/** sass errors: watch the broken file, else fixing a partial wouldn't rebuild */
+function getErrorWatchFiles(error: unknown) {
+  const url = (error as { span?: SassSpan }).span?.url;
+  return url instanceof URL && url.protocol === 'file:' ? [fileURLToPath(url)] : [];
+}
+
+type SassSpan = { url?: URL; start: { line: number; column: number }; context?: string };
