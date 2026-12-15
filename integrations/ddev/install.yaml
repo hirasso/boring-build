@@ -3,6 +3,20 @@
 # @see https://github.com/hirasso/boring-bundler/blob/main/docs/recipes.md#ddev
 name: boring-bundler
 
+# runs on the host in .ddev; `#ddev-generated` files belong to add-ons (incl. this one)
+pre_install_actions:
+  - |
+    #ddev-description: Check for boring-bundler ports exposed outside the add-on
+    #ddev-warning-exit-code: 2
+    shopt -s nullglob
+    files=$(grep -L '#ddev-generated' config.yaml config.*.yaml docker-compose.*.yaml || true)
+    if [ -z "$files" ]; then exit 0; fi
+    hits=$(grep -HnwE '35729|5173|3000' $files || true)
+    if [ -z "$hits" ]; then exit 0; fi
+    echo "The add-on exposes the live reload and lan() ports itself, remove these from .ddev:"
+    echo "$hits" | sed 's/^/  /'
+    exit 2
+
 project_files:
   - config.boring.yaml
   - docker-compose.boring-lan.yaml

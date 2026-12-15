@@ -1169,6 +1169,36 @@ test('cli: warns about an outdated DDEV add-on', async () => {
   }
 });
 
+test('DDEV add-on: install warns about ports exposed outside the add-on', () => {
+  const installYaml = readFileSync(join(root, 'integrations/ddev/install.yaml'), 'utf8');
+  const action = /^pre_install_actions:\n {2}- \|\n((?: {4}.*\n)+)/m.exec(installYaml)?.[1]?.replaceAll(/^ {4}/gm, '');
+  assert.ok(action);
+  assert.match(action, /#ddev-warning-exit-code: 2\n/);
+  const ddevDir = join(dir, '.ddev');
+  /** like DDEV: cwd .ddev, `set -eu -o pipefail` */
+  const run = () => childProcess.spawnSync('bash', ['-c', `set -eu -o pipefail\n${action}`], { cwd: ddevDir, encoding: 'utf8' });
+
+  try {
+    mkdirSync(ddevDir, { recursive: true });
+    writeFileSync(join(ddevDir, 'config.yaml'), 'name: test\nrouter_http_port: "80"\n');
+    writeFileSync(join(ddevDir, 'config.boring.yaml'), readFileSync(join(root, 'integrations/ddev/config.boring.yaml')));
+    const clean = run();
+    assert.deepEqual([clean.status, clean.stdout], [0, '']);
+
+    writeFileSync(join(ddevDir, 'config.yaml'), 'name: test\nweb_extra_exposed_ports:\n  - container_port: 5173\n');
+    writeFileSync(join(ddevDir, 'docker-compose.lan.yaml'), "services:\n  web:\n    ports:\n      - '0.0.0.0::3000'\n");
+    writeFileSync(join(ddevDir, 'docker-compose.other.yaml'), "#ddev-generated\nports: ['3000']\n");
+    const { status, stdout } = run();
+    assert.equal(status, 2);
+    assert.equal(
+      stdout,
+      "The add-on exposes the live reload and lan() ports itself, remove these from .ddev:\n  config.yaml:3:  - container_port: 5173\n  docker-compose.lan.yaml:4:      - '0.0.0.0::3000'\n",
+    );
+  } finally {
+    rmSync(ddevDir, { recursive: true, force: true });
+  }
+});
+
 test('cli: dev builds for production on exit, exits 1 if that fails', async () => {
   const config =
     "export default ({ mode }) => {\n  if (mode === 'production' && process.env.BORING_TEST_FAIL === 'throw') throw new Error('fail');\n" +
