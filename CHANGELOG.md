@@ -52,7 +52,7 @@
 
 ### Minor Changes
 
-- b6882fa: Renamed from `@hirasso/esbuild-bundler` to `boring-bundler`. CLI `bundler` → `boring`, config `bundler.config.{ts,mts}` → `boring.config.{ts,mts}`
+- b6882fa: The package is now called `boring-bundler` (formerly `@hirasso/esbuild-bundler`). CLI `bundler` is now `boring`, config `bundler.config.{ts,mts}` is now `boring.config.{ts,mts}`
 
 ### Patch Changes
 
@@ -68,44 +68,44 @@
 ### Minor Changes
 
 - 6acafe9: New `css` option: `css.presetEnv` (postcss-preset-env options) and `css.postcss` (postcss plugins, before postcss-preset-env)
-- 57fd3f7: Drop the hard `es2020` cap on the JS target: syntax is now lowered only as far as the project's browserslist requires
-- a952805: Use esbuild's default `resolveExtensions`. Add file loaders for `.ico`, `.otf`, `.mp4` and `.webm`
+- 57fd3f7: The JS target is now no longer capped at `es2020`: syntax is lowered only as far as the project's browserslist requires
+- a952805: esbuild's default `resolveExtensions` are now used. `.ico`, `.otf`, `.mp4` and `.webm` now load as files
 - b8acf2e: Breaking: `lanAccess()` is now `lan()`. Options: `proxyTarget` → `proxy`; `lanIp` and `publicPort` → one `accessUrl` (e.g. `http://192.168.1.5:32771`, default: detected LAN IP + `port`)
 - d8a8c42: Breaking: Sass is now a plugin, `sass(options)`, taking sass' compile options (e.g. `quietDeps`, `silenceDeprecations`). Add `plugins: [sass()]` to keep compiling `.scss` files; without it they stop the build with a hint. Also compiles `.sass` files. New bundler hook `stylesheet` for other stylesheet languages
 
 ### Patch Changes
 
-- 15939b5: CSS source maps follow esbuild's `sourcemap` option instead of the mode: `esbuild: { sourcemap: true }` in production now maps CSS to the original `.scss`/`.css` sources
+- 15939b5: CSS source maps now follow esbuild's `sourcemap` option instead of the mode: `esbuild: { sourcemap: true }` in production now maps CSS to the original `.scss`/`.css` sources
 
 ## 0.1.4
 
 ### Patch Changes
 
-- adb958a: Breaking: config closer to Vite. `tailwind()` → `tailwindcss()`, `entries` → `input`. Also new: `({ command, mode })` in the config function, falsy and nested `plugins` (`[isProduction && favicons(…)]`), `import.meta.env.MODE`/`DEV`/`PROD` in bundled code, `.env.local`, `.env.[mode]` and `.env.[mode].local` next to `.env`
+- adb958a: Breaking: the config is now closer to Vite. `tailwind()` → `tailwindcss()`, `entries` → `input`. Also new: `({ command, mode })` in the config function, falsy and nested `plugins` (`[isProduction && favicons(…)]`), `import.meta.env.MODE`/`DEV`/`PROD` in bundled code, `.env.local`, `.env.[mode]` and `.env.[mode].local` next to `.env`
 
 ## 0.1.3
 
 ### Patch Changes
 
-- 371d68c: Watch output: `⚡ Watching <url>` and `🤳 LAN Access <url>` as aligned columns, no blank line between
+- 371d68c: Watch output now shows `⚡ Watching <url>` and `🤳 LAN Access <url>` as aligned columns, no blank line between
 
 ## 0.1.2
 
 ### Patch Changes
 
-- 3efe461: `lanAccess()`: derive `X-Forwarded-Proto` from the site URL instead of always sending `https`
-- 6addfa3: `lanAccess()`: drop the redundant `local` URL from the watch output (the site URL already works on the host), show the LAN URL unindented as `🤳 LAN access: <url>`; site and LAN URL both cyan
-- 8326051: Optimize performance: `refresh` watches only the glob bases and never descends into `node_modules`, `vendor`, `.git` or `outDir` (Linux/DDEV start 12s → 2s); `favicons()` generates in parallel with the first build
-- 9443700: Config files must be `.ts` or `.mts` (default: `bundler.config.ts` or `bundler.config.mts`, also for `--config`). TypeScript syntax Node can't strip (enums, namespaces) gets an explanatory error
-- 86c58a4: Tidier watch output: spaced-out LAN block and QR code, own log lines (time, changed files, duration, css injected/reload) instead of esbuild's `[watch]` lines, "Production build" label on exit (replaces the `^C` echo)
+- 3efe461: `lanAccess()` now derives `X-Forwarded-Proto` from the site URL instead of always sending `https`
+- 6addfa3: `lanAccess()` now drops the redundant `local` URL from the watch output (the site URL already works on the host) and shows the LAN URL unindented as `🤳 LAN access: <url>`; site and LAN URL are now both cyan
+- 8326051: Faster: `refresh` now watches only the glob bases and never descends into `node_modules`, `vendor`, `.git` or `outDir` (Linux/DDEV start 12s → 2s); `favicons()` now generates in parallel with the first build
+- 9443700: Config files now must be `.ts` or `.mts` (default: `bundler.config.ts` or `bundler.config.mts`, also for `--config`). TypeScript syntax Node can't strip (enums, namespaces) now gets an explanatory error
+- 86c58a4: Watch output is now tidier: spaced-out LAN block and QR code, own log lines (time, changed files, duration, css injected/reload) instead of esbuild's `[watch]` lines, "Production build" label on exit (replaces the `^C` echo)
 
 ## 0.1.1
 
 ### Patch Changes
 
-- 2af2dbb: `bundler` (dev mode): Ctrl+C runs the production build again instead of exiting 1. The build now runs in a fresh process, since Ctrl+C also kills esbuild's service
-- 96f565f: `watch()`: on Linux, styles changed while loading are reloaded again (file times lag the system clock there)
-- 54e4db1: `lanAccess()`: don't forward connection headers (`Connection`, `Keep-Alive`, …) between browser and site. `watch()`: a failed start stops the servers already running
+- 2af2dbb: `bundler` (dev mode): Ctrl+C now runs the production build again instead of exiting 1. The build now runs in a fresh process, since Ctrl+C also kills esbuild's service
+- 96f565f: `watch()`: on Linux, styles changed while loading are now reloaded again (file times lag the system clock there)
+- 54e4db1: `lanAccess()` no longer forwards connection headers (`Connection`, `Keep-Alive`, …) between browser and site. `watch()`: a failed start now stops the servers already running
 
 ## 0.1.0
 
