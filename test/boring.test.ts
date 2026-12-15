@@ -1095,7 +1095,11 @@ function cli(args: string[], env: NodeJS.ProcessEnv = {}) {
 }
 
 async function getCliResult(...args: string[]) {
-  const child = cli(args);
+  return getCliResultWithEnv({}, ...args);
+}
+
+async function getCliResultWithEnv(env: NodeJS.ProcessEnv, ...args: string[]) {
+  const child = cli(args, env);
   let output = '';
   child.stdout.on('data', (chunk) => (output += chunk));
   child.stderr.on('data', (chunk) => (output += chunk));
@@ -1120,6 +1124,49 @@ test('cli: help, usage errors, build', async () => {
   writeFiles({ 'cli.config.ts': "export default { input: 'src/lazy.js', outDir: 'dist/cli', esbuild: { logLevel: 'silent' } };\n" });
   assert.equal((await getCliResult('build', '-c', 'cli.config.ts')).code, 0);
   assert.ok(existsSync(join(dir, 'dist/cli/lazy.js')));
+});
+
+test('cli: warns about an outdated DDEV add-on', async () => {
+  writeFiles({ 'cli.config.ts': "export default { input: 'src/lazy.js', outDir: 'dist/cli', esbuild: { logLevel: 'silent' } };\n" });
+  const addonDir = join(root, 'integrations/ddev');
+  const ddevDir = join(dir, '.ddev');
+  const command = 'commands/host/boring';
+  const install = () => {
+    for (const file of ['config.boring.yaml', 'docker-compose.boring-lan.yaml', command]) {
+      mkdirSync(dirname(join(ddevDir, file)), { recursive: true });
+      writeFileSync(join(ddevDir, file), readFileSync(join(addonDir, file)));
+    }
+  };
+  const getWarning = async (env: NodeJS.ProcessEnv = { DDEV_APPROOT: dir }) => {
+    const { code, output } = await getCliResultWithEnv(env, 'build', '-c', 'cli.config.ts');
+    assert.equal(code, 0);
+    return output;
+  };
+  const warning = /The DDEV add-on is outdated, reinstall it on the host:\n  ddev add-on get node_modules\/boring-bundler\/integrations\/ddev && ddev restart/;
+
+  try {
+    install();
+    /** add-on files without the add-on installed, or outside DDEV */
+    writeFileSync(join(ddevDir, command), 'old');
+    assert.equal(await getWarning(), '');
+    mkdirSync(join(ddevDir, 'addon-metadata/boring-bundler'), { recursive: true });
+    assert.equal(await getWarning({ DDEV_APPROOT: '' }), '');
+
+    install();
+    assert.equal(await getWarning(), '');
+
+    writeFileSync(join(ddevDir, command), '#!/usr/bin/env bash\n#ddev-generated\nold\n');
+    assert.match(await getWarning(), warning);
+
+    /** customized by the user */
+    writeFileSync(join(ddevDir, command), '#!/usr/bin/env bash\nmine\n');
+    assert.equal(await getWarning(), '');
+
+    rmSync(join(ddevDir, command));
+    assert.match(await getWarning(), warning);
+  } finally {
+    rmSync(ddevDir, { recursive: true, force: true });
+  }
 });
 
 test('cli: dev builds for production on exit, exits 1 if that fails', async () => {

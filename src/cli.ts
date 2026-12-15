@@ -6,6 +6,8 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { build, loadConfig, watch } from './index.ts';
 
@@ -34,6 +36,8 @@ if (args.help) {
 }
 
 const [command = 'dev'] = positionals;
+
+warnOutdatedDdevAddon();
 
 try {
   /** esbuild.build() rejects on errors */
@@ -66,4 +70,26 @@ try {
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
+}
+
+/**
+ * Installed DDEV add-on files differ from the ones shipped with this version
+ */
+function warnOutdatedDdevAddon() {
+  const approot = process.env.DDEV_APPROOT;
+  if (!approot || !existsSync(join(approot, '.ddev/addon-metadata/boring-bundler'))) return;
+  const addonDir = join(dirname(dirname(import.meta.filename)), 'integrations/ddev');
+  const files = readdirSync(addonDir, { recursive: true, withFileTypes: true });
+  const outdated = files.some((file) => {
+    if (!file.isFile() || file.name === 'install.yaml') return false;
+    const path = relative(addonDir, join(file.parentPath, file.name));
+    const installed = join(approot, '.ddev', path);
+    if (!existsSync(installed)) return true;
+    const content = readFileSync(installed, 'utf8');
+    /** DDEV leaves files without the marker alone: the user owns them */
+    return content.includes('#ddev-generated') && content !== readFileSync(join(addonDir, path), 'utf8');
+  });
+  if (!outdated) return;
+  const source = join(relative(approot, process.cwd()), 'node_modules/boring-bundler/integrations/ddev');
+  console.warn(`⚠ The DDEV add-on is outdated, reinstall it on the host:\n  ddev add-on get ${source} && ddev restart\n`);
 }

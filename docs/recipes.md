@@ -44,7 +44,7 @@ export default defineConfig({
 
 ## DDEV
 
-The package ships a DDEV add-on with the wiring from [Inside a container](#inside-a-container). Install it after `ddev exec pnpm install`, and again after updating boring-bundler:
+The package ships a DDEV add-on with the wiring from [Inside a container](#inside-a-container). Install it after `ddev exec pnpm install`, and again after updating boring-bundler (`boring` warns when it's outdated):
 
 ```sh
 ddev add-on get node_modules/boring-bundler/integrations/ddev
