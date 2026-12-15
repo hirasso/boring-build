@@ -1,5 +1,30 @@
 # boring-bundler
 
+## 0.9.0
+
+### Minor Changes
+
+- 36b61bd: Breaking: `favicons()` now generates a lean set instead of favilib's ~70 files: `favicon.ico`, `favicon.svg`, `apple-touch-icon-180x180.png`, `android-chrome-192x192.png`, `android-chrome-512x512.png`, `mstile-310x310.png`, the webmanifest and `browserconfig.xml` (#35)
+  
+  - No more Apple startup images, Yandex icons and extra sizes. Need one back? Opt in per platform:
+  
+  ```ts
+  favicons({
+    src: 'src/icon.svg',
+    name: 'My Site',
+    favilib: { icons: { appleIcon: true, appleStartup: true } },
+  });
+  ```
+
+### Patch Changes
+
+- c6ee28d: `boring.config.ts` is now bundled with esbuild before loading: no `"type": "module"` needed (no more `MODULE_TYPELESS_PACKAGE_JSON` warning), full TypeScript (enums, …), and it can import local `.ts` helpers (#38)
+- 1bd91d3: CSS errors and warnings now point to the line in the source file (`.css`, Sass partial) instead of the JS import or the compiled CSS
+- f508374: `boring` now warns when the installed DDEV add-on is older than boring-bundler and prints the command to reinstall it (#36)
+- fe8b1b8: Installing the DDEV add-on now warns about live reload or `lan()` ports (`35729`, `3000`, old `5173`) already exposed in the project's own `.ddev` files (#37)
+- dcc5f28: Unresolved extensionless imports like `import './scss/foo'` now come with a hint which file to import (`./scss/foo.scss`) (#39)
+- dcc5f28: esbuild errors about the target environment (e.g. destructuring for Safari 14) now come with a hint that the targets come from browserslist (#40)
+
 ## 0.8.0
 
 ### Minor Changes
