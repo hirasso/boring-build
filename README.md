@@ -27,7 +27,7 @@ npm i -D boring-bundler
 
 With pnpm, add `--allow-build=esbuild`.
 
-Put a `boring.config.ts` in your cwd:
+Put a `boring.config.ts` in your cwd (no `"type": "module"` needed, can import local `.ts` files):
 
 ```js
 import { defineConfig, tailwindcss } from 'boring-bundler';

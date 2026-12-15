@@ -25,6 +25,7 @@ Every user-facing change gets one: `pnpm changeset`, or a file in `.changeset/`.
 - New features: `minor`, "New option `x` …", "New plugin `x()` …"
 - Breaking changes (while on 0.x): `minor`, prefixed with "Breaking:", plus how to migrate (`old` → `new`)
 - Fixes and small changes: `patch`
+- Reference the related issue at the end of the summary line, if there is one: "… (#38)". `CHANGELOG.md` ships with the package, so consumers can check `grep '(#38)' node_modules/boring-bundler/CHANGELOG.md`
 - Short, no trailing period. Details (e.g. migration steps) as a sub-list
 - New behavior (options, plugins, hooks) gets a fenced `ts` example below the summary line, e.g.:
 

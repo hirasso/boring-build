@@ -32,7 +32,8 @@
     "integrations",
     "!docs/art",
     "!docs/development.md",
-    "AGENTS.md"
+    "AGENTS.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc",

@@ -91,13 +91,48 @@ test('loads a .mts config file, function form gets command and mode', async () =
   rmSync(join(dir, 'boring.config.mts'));
 });
 
-test('explains TypeScript syntax Node cannot strip, rethrows other import errors', async () => {
-  writeFiles({ 'enum.config.ts': "enum Dir { Out = 'out' }\nexport default { input: 'src/main.js', outDir: Dir.Out };\n" });
-  await assert.rejects(loadConfig('production', 'enum.config.ts'), /enum is not supported[\s\S]*Node only strips types/);
+test('bundles the config: full TypeScript, TS helpers with their own import.meta, no temp file left', async () => {
+  writeFiles({
+    'config/helper.ts': 'export const getHelperDir = (): string => import.meta.dirname;\nexport const helperUrl = import.meta.url;\n',
+    'enum.config.ts': [
+      "import { getHelperDir, helperUrl } from './config/helper.ts';",
+      "enum Dir { Out = 'out' }",
+      "export default { input: 'src/main.js', outDir: [Dir.Out, getHelperDir(), helperUrl, import.meta.filename].join() };",
+    ].join('\n'),
+  });
+  const helper = join(dir, 'config/helper.ts');
+  assert.equal(
+    (await loadConfig('production', 'enum.config.ts')).outDir,
+    ['out', dirname(helper), `file://${helper}`, join(dir, 'enum.config.ts')].join(),
+  );
+  assert.deepEqual(readdirSync(dir).filter((file) => file.includes('timestamp')), []);
+  rmSync(join(dir, 'enum.config.ts'));
+  rmSync(join(dir, 'config'), { recursive: true });
+});
+
+test('loads a .ts config in a package without "type": "module", without warnings', async () => {
+  writeFiles({ 'cjs/package.json': '{}', 'cjs/boring.config.ts': "export default { input: 'src/main.js', outDir: 'cjs' };\n" });
+  const warnings: Error[] = [];
+  const onWarning = (warning: Error) => warnings.push(warning);
+  process.on('warning', onWarning);
+  try {
+    assert.equal((await loadConfig('production', 'cjs/boring.config.ts')).outDir, 'cjs');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(warnings, []);
+  } finally {
+    process.off('warning', onWarning);
+    rmSync(join(dir, 'cjs'), { recursive: true });
+  }
+});
+
+test('rethrows config errors, removes the temp file', async () => {
   writeFiles({ 'broken.config.ts': "throw new Error('broken');\n" });
   await assert.rejects(loadConfig('production', 'broken.config.ts'), /^Error: broken$/);
-  rmSync(join(dir, 'enum.config.ts'));
+  assert.deepEqual(readdirSync(dir).filter((file) => file.includes('timestamp')), []);
+  writeFiles({ 'syntax.config.ts': 'export default {\n' });
+  await assert.rejects(loadConfig('production', 'syntax.config.ts'), /syntax\.config\.ts:2:0: ERROR: Expected identifier but found end of file/);
   rmSync(join(dir, 'broken.config.ts'));
+  rmSync(join(dir, 'syntax.config.ts'));
 });
 
 test('loads .env files like Vite: mode and local ones win, set variables win over all', async () => {
