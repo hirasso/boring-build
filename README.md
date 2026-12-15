@@ -6,7 +6,7 @@
 
 "No BS" bundler for sites whose HTML comes from a server. Fixed-name bundles, live reload with CSS injection, LAN proxy for phone access.
 
-<img width="2642" height="1848" alt="CleanShot 2026-12-14 at 00 33 07" src="https://github.com/user-attachments/assets/b13ab07e-03c2-4454-bb01-db02070c2b7d" />
+<img width="2642" height="1848" alt="boring dev in the terminal" src="docs/art/screenshot.jpg" />
 
 ## Features
 
@@ -15,30 +15,19 @@
 - No "is the dev server running?" dance (unlike Vite)
 - No difference between dev and prod builds, except optimizations
 - `http`/`https`-agnostic ("just works")
-- Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`, or opt into [`hash`](#hash)
+- Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`, or opt into [`hash`](docs/options.md#hash)
 - Bundled first-party [plugins](#plugins): compile Tailwind CSS and Sass, access your site via LAN, generate favicons, copy static files
 - Automatic CSS and JS transpilation with [Lightning CSS](https://lightningcss.dev) and esbuild (sensible defaults, customizable via `.browserslistrc`)
 
-## Install
+## Quick start
 
 ```sh
 npm i -D boring-bundler
-pnpm add -D boring-bundler --allow-build=esbuild
-yarn add -D boring-bundler
-bun add -d boring-bundler
 ```
 
-## Usage
+With pnpm, add `--allow-build=esbuild`.
 
-```sh
-boring dev       # watch mode with live reload; auto-builds for production on exit (Ctrl+C). Default command
-boring build     # build once, minified
-boring dev --config path/to/boring.config.ts
-```
-
-## Config
-
-Put a `boring.config.ts` in your cwd to configure your setup, for example:
+Put a `boring.config.ts` in your cwd:
 
 ```js
 import { defineConfig, tailwindcss } from 'boring-bundler';
@@ -50,81 +39,18 @@ export default defineConfig({
 });
 ```
 
-More under [docs/recipes.md](docs/recipes.md).
+Run it:
 
-## Agents
-
-The package ships an [AGENTS.md](AGENTS.md) and its docs. Point your agent to it, e.g. from your project's `AGENTS.md`:
-
-```md
-Build: boring-bundler, docs in `node_modules/boring-bundler/AGENTS.md`
+```sh
+boring dev       # watch mode with live reload; auto-builds for production on exit (Ctrl+C). Default command
+boring build     # build once, minified
+boring dev --config path/to/boring.config.ts
 ```
 
-## Options
+## Docs
 
-### `input`
-
-Required, Type: `string | string[]`. Entry files or glob patterns.
-
-### `outDir`
-
-Required, Type: `string`. Output folder, flat: file names = entry names (no hashes unless [`hash`](#hash), no subfolders).
-
-### `emptyOutDir`
-
-Optional, Type: `boolean`, Default: `true`. Wipe `outDir` first. Never the project root, anything outside it or a folder containing entry files.
-
-### `format`
-
-Optional, Type: `'esm' | 'iife'`, Default: `'esm'`. `esm` bundles must be loaded with `<script type="module">`, `iife` for classic scripts.
-
-### `splitting`
-
-Optional, Type: `boolean`, Default: on for `esm`. Shared + dynamic-import chunks (`[name]-[hash].js`).
-
-### `hash`
-
-Optional, Type: `boolean`, Default: `false`. Content hash in entry file names, for cache busting (chunks and assets are always hashed):
-
-| value | entry file | your server loads |
-| --- | --- | --- |
-| `false` | `main.js` | `main.js` + your own version string, e.g. `?v={{filemtime}}` |
-| `true` | `main-<hash>.js` | the URL from `manifest.json`: `"main.js": "main-<hash>.js"` |
-
-Dev builds keep fixed names (CSS injection needs them), their manifest has `"main.js": "main.js?v=<content hash>"`. A CSS bundle imported by a JS entry is listed as `<entry>.css`. [`favicons()`](docs/plugins/favicons.md) hashes its files too and lists them by their path in `outDir`, [`copy()`](docs/plugins/copy.md) keeps names. Read `outDir/manifest.json` on the server, e.g.:
-
-```php
-$manifest = json_decode(file_get_contents(__DIR__ . '/build/manifest.json'), true);
-$src = '/build/' . $manifest['main.js'];
-```
-
-### `refresh`
-
-Optional, Type: `string | string[]`. Globs that reload the browser on change, e.g. `'**/*.php'` (`node_modules`, `vendor`, `outDir` ignored).
-
-### `url`
-
-Optional, Type: `string`. Site URL: printed on start, proxied by [`lan()`](docs/plugins/lan.md).
-
-### `reloadPort`
-
-Optional, Type: `number`, Default: random free port. Live reload server port. With `url`, the page connects to `<url protocol + host>:<reloadPort>`.
-
-### `plugins`
-
-Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugins. Falsy values are skipped, arrays flattened: `[command === 'build' && favicons(…)]` ([recipe](docs/recipes.md#config-as-a-function)).
-
-### `esbuild`
-
-Optional, Type: `esbuild.BuildOptions`. Extra esbuild options, merged last (`loader` and `define` are merged).
-
-### `postcss`
-
-Optional, Type: `AcceptedPlugin[]`. Postcss plugins. They run after the bundler plugins' ones (e.g. tailwindcss), but before Lightning CSS, which is always last. Without any postcss plugins, postcss is skipped.
-
-### `lightningcss`
-
-Optional, Type: `object`. [Lightning CSS transform options](https://lightningcss.dev/transpilation.html): `targets` (default: from `.browserslistrc`), `include`, `exclude`, `drafts`, `nonStandard`, `pseudoClasses`, `errorRecovery`. E.g. `{ exclude: Features.LogicalProperties }` (`import { Features } from 'lightningcss'`).
+- [Options](docs/options.md)
+- [Recipes](docs/recipes.md): Herd, MAMP, Valet, DDEV, Docker, classic scripts, env variables
 
 ## Plugins
 
@@ -137,12 +63,14 @@ Optional, Type: `object`. [Lightning CSS transform options](https://lightningcss
 
 `tailwindcss()`, `sass()` and `favicons()` need extra packages. The first build offers to install them (in an interactive terminal, not in CI).
 
-## Notes
+## Agents
 
-Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in [Vite](https://vite.dev/guide/env-and-mode). Packages resolve via the `development` or `production` [export condition](https://nodejs.org/api/packages.html#community-conditions-definitions), depending on the mode.
+The package ships an [AGENTS.md](AGENTS.md) and its docs. Point your agent to it, e.g. from your project's `AGENTS.md`:
 
-Live reload needs at least one JS bundle on the page: dev builds prepend the client to every JS file.
+```md
+Build: boring-bundler, docs in `node_modules/boring-bundler/AGENTS.md`
+```
 
 ## Development
 
-See [DEVELOPMENT.md](DEVELOPMENT.md).
+See [docs/development.md](docs/development.md).

@@ -22,7 +22,7 @@ Besides `setup`:
 
 ### `postcss()`
 
-Returns postcss plugins, run before the config's [`postcss`](../../README.md#postcss) ones and Lightning CSS.
+Returns postcss plugins, run before the config's [`postcss`](../options.md#postcss) ones and Lightning CSS.
 
 ### `stylesheet`
 
@@ -34,4 +34,4 @@ Starts a server in watch mode, e.g. a proxy like [`lan()`](lan.md). Returns `{ s
 
 ### `manifest()`
 
-With [`hash`](../../README.md#hash): returns files to list in `manifest.json`, `{ name: file }`, both relative to `outDir`, e.g. `{ 'img/logo.svg': 'img/logo-<hash>.svg' }`. Called after every build, may be async. In dev builds (fixed names) the bundler appends `?v=<content hash>`.
+With [`hash`](../options.md#hash): returns files to list in `manifest.json`, `{ name: file }`, both relative to `outDir`, e.g. `{ 'img/logo.svg': 'img/logo-<hash>.svg' }`. Called after every build, may be async. In dev builds (fixed names) the bundler appends `?v=<content hash>`.

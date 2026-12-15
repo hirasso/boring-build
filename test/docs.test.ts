@@ -21,7 +21,7 @@ test('AGENTS.md links every doc', () => {
 });
 
 test('AGENTS.md lists every option and hook', () => {
-  for (const file of ['README.md', ...docs]) {
+  for (const file of docs) {
     for (const name of getMatches(file, /^### `(\w+)/gm)) {
       assert.match(agents, new RegExp(`\`${name}[(\`]`), `${file}: \`${name}\` missing in AGENTS.md`);
     }

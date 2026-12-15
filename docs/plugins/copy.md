@@ -1,6 +1,6 @@
 # `copy(targets)`
 
-Copies files into `outDir`, once per run (after `emptyOutDir`; not on changes in watch mode). Symlinks are followed (pnpm). Names are kept, also with [`hash`](../../README.md#hash).
+Copies files into `outDir`, once per run (after `emptyOutDir`; not on changes in watch mode). Symlinks are followed (pnpm). Names are kept, also with [`hash`](../options.md#hash).
 
 ```js
 copy([

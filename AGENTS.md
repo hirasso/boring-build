@@ -6,10 +6,10 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 
 ## Options
 
-- [README.md](README.md)
-  - Install, Usage (CLI), Config
-  - Options: `input`, `outDir`, `emptyOutDir`, `format`, `splitting`, `hash`, `refresh`, `url`, `reloadPort`, `plugins`, `esbuild`, `postcss`, `lightningcss`
-  - Plugins (list), Notes
+- [README.md](README.md): Quick start (install, config, CLI), Plugins (list)
+- [docs/options.md](docs/options.md)
+  - Config: `input`, `outDir`, `emptyOutDir`, `format`, `splitting`, `hash`, `refresh`, `url`, `reloadPort`, `plugins`, `esbuild`, `postcss`, `lightningcss`
+  - Modes and live reload: `NODE_ENV`, `import.meta.env`, export conditions
 
 ## Recipes
 
@@ -35,4 +35,4 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 
 ## Development
 
-Working on boring-bundler itself: [DEVELOPMENT.md](DEVELOPMENT.md) (repo only, not in the npm package).
+Working on boring-bundler itself: [docs/development.md](docs/development.md) (repo only, not in the npm package).

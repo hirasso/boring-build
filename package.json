@@ -29,6 +29,8 @@
   "files": [
     "dist",
     "docs",
+    "!docs/art",
+    "!docs/development.md",
     "AGENTS.md"
   ],
   "scripts": {

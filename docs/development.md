@@ -12,7 +12,7 @@ pnpm demo       # watch mode on demo/, to see the CLI output (demo/README.md)
 
 A change to options, plugins, hooks or recipes updates, in the same commit:
 
-- `README.md` / `docs/**/*.md`
+- `docs/**/*.md` (`README.md` for the quick start and plugin list)
 - the index in `AGENTS.md` (lists every doc, option, hook and recipe; `test/docs.test.ts` fails if one is missing)
 - a changeset (below)
 
