@@ -1,0 +1,6 @@
+#ddev-generated
+# lan() proxy: Docker picks the host port, 0.0.0.0 for phones on the LAN
+services:
+  web:
+    ports:
+      - '0.0.0.0::3000'

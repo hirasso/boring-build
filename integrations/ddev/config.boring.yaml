@@ -1,0 +1,7 @@
+#ddev-generated
+# Live reload: boring.config.ts `reloadPort: 35729`
+web_extra_exposed_ports:
+  - name: boring-reload
+    container_port: 35729
+    http_port: 35728
+    https_port: 35729

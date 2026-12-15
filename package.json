@@ -29,6 +29,7 @@
   "files": [
     "dist",
     "docs",
+    "integrations",
     "!docs/art",
     "!docs/development.md",
     "AGENTS.md"

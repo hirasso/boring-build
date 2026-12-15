@@ -1,0 +1,11 @@
+#ddev-generated
+# Install: ddev add-on get node_modules/boring-bundler/integrations/ddev
+# @see https://github.com/hirasso/boring-bundler/blob/main/docs/recipes.md#ddev
+name: boring-bundler
+
+project_files:
+  - config.boring.yaml
+  - docker-compose.boring-lan.yaml
+  - commands/host/boring
+
+ddev_version_constraint: '>= v1.24.0'

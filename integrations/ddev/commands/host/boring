@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run boring-bundler in the web container, with the LAN URL for lan()
+## Usage: boring [args]
+## Example: "ddev boring" (watch mode), "ddev boring build"
+
+set -e
+
+web=$(docker ps -q --filter "label=com.ddev.approot=$DDEV_APPROOT" --filter label=com.docker.compose.service=web)
+if [ -z "$web" ]; then
+  echo "Web container not running, run 'ddev start' first" >&2
+  exit 1
+fi
+
+lan_port=$(docker port "$web" 3000/tcp | head -n 1 | sed 's/.*://')
+case "$(uname -s)" in
+  Darwin) lan_ip=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true) ;;
+  *) lan_ip=$(hostname -I 2>/dev/null | awk '{print $1}') ;;
+esac
+env=""
+if [ -n "$lan_ip" ] && [ -n "$lan_port" ]; then
+  env="LAN_URL=http://$lan_ip:$lan_port "
+fi
+
+# same folder inside the container, e.g. a theme with its own boring.config.ts
+dir=/var/www/html
+case "$PWD/" in "$DDEV_APPROOT"/*) dir="$dir${PWD#"$DDEV_APPROOT"}" ;; esac
+
+args=""
+if [ $# -gt 0 ]; then
+  args=$(printf ' %q' "$@")
+fi
+
+# fuser: a watcher survives a closed terminal and would keep the ports
+# `exec pnpm boring`, not `--raw` or `pnpm exec boring`: those exit on Ctrl+C before boring's production build
+ddev exec --dir "$dir" "fuser -k -s 35729/tcp 3000/tcp || true; ${env}exec pnpm boring$args"

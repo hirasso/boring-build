@@ -24,7 +24,7 @@ export default defineConfig({
 
 ## Inside a container
 
-DDEV, devcontainers, Docker, … The bundler runs inside the container, the browser on the host.
+DDEV ([add-on](#ddev)), devcontainers, Docker, … The bundler runs inside the container, the browser on the host.
 
 - The page connects to `<url protocol + host>:<reloadPort>`: use a fixed `reloadPort` and expose it (DDEV: `web_extra_exposed_ports` in `.ddev/config.yaml`, devcontainers: `forwardPorts`)
 - The container sees neither the host's LAN IP nor its mapped port: pass in [`accessUrl`](plugins/lan.md#accessurl), e.g. `http://192.168.1.5:32771`
@@ -40,6 +40,35 @@ export default defineConfig({
   reloadPort: 35729,
   plugins: [sass(), lan({ accessUrl: process.env.LAN_URL })],
 });
+```
+
+## DDEV
+
+The package ships a DDEV add-on with the wiring from [Inside a container](#inside-a-container). Install it after `ddev exec pnpm install`, and again after updating boring-bundler:
+
+```sh
+ddev add-on get node_modules/boring-bundler/integrations/ddev
+ddev restart
+```
+
+- Live reload on port `35729`: `reloadPort: 35729`
+- `lan()` port `3000`, mapped to a random host port on all interfaces
+- `ddev boring [args]`: runs `pnpm boring` in the web container, in the same folder as on the host, with `LAN_URL` (host LAN IP + mapped port). Stops a leftover watcher first
+
+```js
+export default defineConfig({
+  url: process.env.DDEV_PRIMARY_URL,
+  reloadPort: 35729,
+  plugins: [lan({ accessUrl: process.env.LAN_URL })],
+});
+```
+
+The add-on runs no build on `ddev start`. To build there, add a hook to `.ddev/config.yaml`:
+
+```yaml
+hooks:
+  post-start:
+    - exec: pnpm install && pnpm boring build
 ```
 
 ## Loading bundles on the server
