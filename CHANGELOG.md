@@ -1,5 +1,36 @@
 # boring-bundler
 
+## 0.7.0
+
+### Minor Changes
+
+- 70d9560: `favicons()` now follows `hash`: production builds add a content hash to its file names (references in the webmanifest follow), `manifest.json` lists them (`"favicons/favicon.svg": "favicons/favicon-<hash>.svg"`). `favicon.ico` in `copyIcoTo` keeps its name. New bundler hook `manifest()` for custom plugins
+  
+  ```ts
+  export default defineConfig({
+    hash: true,
+    plugins: [favicons({ src: 'icon.svg', name: 'Site' })],
+  });
+  ```
+- 4bc8cc5: `tailwindcss()`, `sass()` and `favicons()` now offer to install their missing packages on the first build, in an interactive terminal (not in CI)
+- e31bdb8: Breaking: the option `cacheBusting` is now `hash: boolean` (default: `false`). Query strings are brittle with some CDNs (e.g. KeyCDN), so `'query'` was dropped
+  
+  - `cacheBusting: 'filename'` → `hash: true`
+  - `cacheBusting: 'query'` → `hash: true`, or `false` plus your own version string
+  
+  ```ts
+  export default defineConfig({
+    hash: true,
+  });
+  ```
+- cbf7279: Breaking: `favicons()` option `ico` is now `copyIcoTo`
+  
+  - Migrate: `favicons({ ico: 'web' })` → `favicons({ copyIcoTo: 'web' })`
+
+### Patch Changes
+
+- f0e3e94: The package now ships an `AGENTS.md` and its docs, so agents can read them from `node_modules/boring-bundler/`. `docs/examples.md` is now `docs/recipes.md`
+
 ## 0.6.0
 
 ### Minor Changes
