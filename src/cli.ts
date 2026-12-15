@@ -79,9 +79,9 @@ function warnOutdatedDdevAddon() {
   const approot = process.env.DDEV_APPROOT;
   if (!approot || !existsSync(join(approot, '.ddev/addon-metadata/boring-bundler'))) return;
   const addonDir = join(dirname(dirname(import.meta.filename)), 'integrations/ddev');
-  const files = readdirSync(addonDir, { recursive: true, withFileTypes: true });
+  const files = readdirSync(addonDir, { recursive: true, withFileTypes: true })
+    .filter((file) => file.isFile() && file.name !== 'install.yaml');
   const outdated = files.some((file) => {
-    if (!file.isFile() || file.name === 'install.yaml') return false;
     const path = relative(addonDir, join(file.parentPath, file.name));
     const installed = join(approot, '.ddev', path);
     if (!existsSync(installed)) return true;
