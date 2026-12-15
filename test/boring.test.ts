@@ -632,7 +632,7 @@ test('favicons(): icons, manifest, favicon.ico in another folder', async () => {
   await build({
     input: 'src/main.js',
     outDir: 'dist/fav',
-    plugins: [favicons({ src: 'icon.svg', name: 'Test Site', shortName: 'TS', ico: 'public' })],
+    plugins: [favicons({ src: 'icon.svg', name: 'Test Site', shortName: 'TS', copyIcoTo: 'public' })],
     esbuild: { logLevel: 'silent' },
   });
   assert.ok(existsSync(join(dir, 'dist/fav/favicons/apple-touch-icon-180x180.png')));
@@ -655,7 +655,7 @@ test('hash: favicons() hashes its files and lists them in the manifest, copy() k
     'static/logo.svg': '<svg/>',
     'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>',
   });
-  const plugins = [copy([{ src: 'static', dest: 'static' }]), favicons({ src: 'icon.svg', name: 'Site', ico: 'public-hash' })];
+  const plugins = [copy([{ src: 'static', dest: 'static' }]), favicons({ src: 'icon.svg', name: 'Site', copyIcoTo: 'public-hash' })];
   const config = { input: 'src/main.js', outDir: 'dist/hash-plugins', hash: true, plugins, esbuild: { logLevel: 'silent' } } as const;
   await build(config);
   const manifest: Record<string, string> = JSON.parse(read('dist/hash-plugins/manifest.json'));
@@ -663,7 +663,7 @@ test('hash: favicons() hashes its files and lists them in the manifest, copy() k
   for (const file of Object.values(manifest)) assert.ok(existsSync(join(dir, 'dist/hash-plugins', file)), file);
   assert.ok(existsSync(join(dir, 'dist/hash-plugins/static/logo.svg')));
   assert.ok(!Object.keys(manifest).some((name) => name.startsWith('static/')));
-  assert.ok(existsSync(join(dir, 'public-hash/favicon.ico')), 'fixed name in `ico`');
+  assert.ok(existsSync(join(dir, 'public-hash/favicon.ico')), 'fixed name in `copyIcoTo`');
 
   const webmanifest = JSON.parse(read(`dist/hash-plugins/${manifest['favicons/manifest.webmanifest']}`));
   assert.equal(webmanifest.name, 'Site');

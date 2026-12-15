@@ -1,6 +1,6 @@
 # `favicons(options)`
 
-Favicons and a webmanifest via [favilib](https://github.com/withpwa/favilib), once per run. With [`hash`](../../README.md#hash): production builds hash the file names, references in the webmanifest and `browserconfig.xml` follow, `manifest.json` lists every file (`"favicons/favicon.svg": "favicons/favicon-<hash>.svg"`). `favicon.ico` in [`ico`](#ico) keeps its name.
+Favicons and a webmanifest via [favilib](https://github.com/withpwa/favilib), once per run. With [`hash`](../../README.md#hash): production builds hash the file names, references in the webmanifest and `browserconfig.xml` follow, `manifest.json` lists every file (`"favicons/favicon.svg": "favicons/favicon-<hash>.svg"`). The copy in [`copyIcoTo`](#copyicoto) keeps its name.
 
 ```sh
 pnpm add -D favilib --allow-build=sharp
@@ -11,7 +11,7 @@ favicons({
   src: process.env.APP_ICON,
   name: process.env.APP_NAME,
   shortName: process.env.APP_NAME_SHORT,
-  ico: 'web',
+  copyIcoTo: 'web',
 });
 ```
 
@@ -33,9 +33,9 @@ Optional, Type: `string`, Default: `name`. Short app name in the webmanifest.
 
 Optional, Type: `string`, Default: `favicons`. Folder in `outDir`.
 
-### `ico`
+### `copyIcoTo`
 
-Optional, Type: `string`. Another folder for `favicon.ico`, e.g. the web root.
+Optional, Type: `string`. Copy `favicon.ico` to this folder, e.g. the web root (browsers request `/favicon.ico`). Relative to the working directory, not `outDir`.
 
 ### `favilib`
 

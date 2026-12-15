@@ -13,8 +13,8 @@ export type FaviconsOptions = {
   shortName?: string;
   /** folder in `outDir` (default `favicons`) */
   dest?: string;
-  /** another folder for `favicon.ico`, e.g. the web root */
-  ico?: string;
+  /** copy `favicon.ico` to this folder (relative to cwd), e.g. the web root */
+  copyIcoTo?: string;
   /** passed to favilib */
   favilib?: Partial<Omit<FaviconOptions, 'name' | 'short_name'>>;
 };
@@ -52,7 +52,7 @@ export function favicons(options: FaviconsOptions): BoringPlugin {
  * @param hashed images first: the text files (webmanifest, browserconfig.xml) reference them
  */
 async function writeFavicons(
-  { src, name, shortName, dest = 'favicons', ico, favilib = {} }: FaviconsOptions,
+  { src, name, shortName, dest = 'favicons', copyIcoTo, favilib = {} }: FaviconsOptions,
   outDir: string,
   hashed: boolean,
 ) {
@@ -79,9 +79,9 @@ async function writeFavicons(
   }
   /** fixed name: browsers request `/favicon.ico` */
   const favicon = images.find((image) => image.name === 'favicon.ico');
-  if (ico && favicon) {
-    mkdirSync(ico, { recursive: true });
-    writeFileSync(join(ico, favicon.name), favicon.contents);
+  if (copyIcoTo && favicon) {
+    mkdirSync(copyIcoTo, { recursive: true });
+    writeFileSync(join(copyIcoTo, favicon.name), favicon.contents);
   }
   return Object.fromEntries(Object.entries(names).map(([file, written]) => [join(dest, file), join(dest, written)]));
 }
