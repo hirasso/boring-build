@@ -8,6 +8,14 @@ pnpm fallow     # dead code, duplication, complexity (https://fallow.tools)
 pnpm demo       # watch mode on demo/, to see the CLI output (demo/README.md)
 ```
 
+## Docs
+
+A change to options, plugins, hooks or recipes updates, in the same commit:
+
+- `README.md` / `docs/**/*.md`
+- the index in `AGENTS.md` (lists every doc, option, hook and recipe; `test/docs.test.ts` fails if one is missing)
+- a changeset (below)
+
 ## Changesets
 
 Every user-facing change gets one: `pnpm changeset`, or a file in `.changeset/`. Releases run via CI (version PR, then publish on merge).
