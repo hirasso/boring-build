@@ -5,7 +5,7 @@ Tailwind v4 via [`@tailwindcss/postcss`](https://github.com/tailwindlabs/tailwin
 Needs `tailwindcss` and `@tailwindcss/postcss`. The first build offers to install them, or install them yourself (required for CI):
 
 ```sh
-pnpm add -D tailwindcss @tailwindcss/postcss
+npm i -D tailwindcss @tailwindcss/postcss
 ```
 
 ```js

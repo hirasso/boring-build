@@ -5,7 +5,7 @@ Compiles `.scss` and `.sass` files with [dart-sass](https://sass-lang.com/dart-s
 Needs `sass`. The first build offers to install it, or install it yourself (required for CI):
 
 ```sh
-pnpm add -D sass --allow-build='!@parcel/watcher'
+npm i -D sass
 ```
 
 ```js

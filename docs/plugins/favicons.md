@@ -5,7 +5,7 @@ Favicons and a webmanifest via [favilib](https://github.com/withpwa/favilib), on
 Needs `favilib`. The first build offers to install it, or install it yourself (required for CI):
 
 ```sh
-pnpm add -D favilib --allow-build=sharp
+npm i -D favilib
 ```
 
 ```js
