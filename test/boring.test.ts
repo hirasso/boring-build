@@ -1,6 +1,6 @@
 import { test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync, existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type Server } from 'node:http';
@@ -105,7 +105,7 @@ test('bundles the config: full TypeScript, TS helpers with their own import.meta
     (await loadConfig('production', 'enum.config.ts')).outDir,
     ['out', dirname(helper), `file://${helper}`, join(dir, 'enum.config.ts')].join(),
   );
-  assert.deepEqual(readdirSync(dir).filter((file) => file.includes('timestamp')), []);
+  assert.deepEqual(readdirSync(join(root, 'node_modules/.cache/boring')), []);
   rmSync(join(dir, 'enum.config.ts'));
   rmSync(join(dir, 'config'), { recursive: true });
 });
@@ -125,10 +125,34 @@ test('loads a .ts config in a package without "type": "module", without warnings
   }
 });
 
+test('bundles the config into node_modules/.cache/boring, else (none, not writable) next to the config', async () => {
+  const outside = mkdtempSync(join(os.tmpdir(), 'boring-config-'));
+  const configs = [join(dir, 'boring.config.ts'), join(outside, 'boring.config.ts'), join(outside, 'readonly/boring.config.ts')];
+  mkdirSync(join(outside, 'readonly/node_modules'), { recursive: true });
+  chmodSync(join(outside, 'readonly/node_modules'), 0o555);
+  const write = mock.method(fs, 'writeFileSync');
+  syncBuiltinESMExports();
+  try {
+    for (const config of configs) {
+      writeFileSync(config, "export default { input: 'src/main.js', outDir: 'out' };\n");
+      assert.equal((await loadConfig('production', config)).outDir, 'out');
+    }
+    const bundles = write.mock.calls.map(({ arguments: [file] }) => String(file)).filter((file) => file.endsWith('.mjs'));
+    assert.deepEqual(bundles.map(dirname), [join(root, 'node_modules/.cache/boring'), outside, join(outside, 'readonly')]);
+    assert.deepEqual(bundles.filter((file) => existsSync(file)), []);
+  } finally {
+    write.mock.restore();
+    syncBuiltinESMExports();
+    chmodSync(join(outside, 'readonly/node_modules'), 0o755);
+    rmSync(outside, { recursive: true });
+    rmSync(configs[0]);
+  }
+});
+
 test('rethrows config errors, removes the temp file', async () => {
   writeFiles({ 'broken.config.ts': "throw new Error('broken');\n" });
   await assert.rejects(loadConfig('production', 'broken.config.ts'), /^Error: broken$/);
-  assert.deepEqual(readdirSync(dir).filter((file) => file.includes('timestamp')), []);
+  assert.deepEqual(readdirSync(join(root, 'node_modules/.cache/boring')), []);
   writeFiles({ 'syntax.config.ts': 'export default {\n' });
   await assert.rejects(loadConfig('production', 'syntax.config.ts'), /syntax\.config\.ts:2:0: ERROR: Expected identifier but found end of file/);
   rmSync(join(dir, 'broken.config.ts'));
