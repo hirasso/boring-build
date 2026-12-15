@@ -50,7 +50,7 @@ boring dev --config path/to/boring.config.ts
 ## Docs
 
 - [Options](docs/options.md)
-- [Recipes](docs/recipes.md): Herd, MAMP, Valet, DDEV, Docker, classic scripts, env variables
+- [Recipes](docs/recipes.md): Herd, MAMP, Valet, DDEV, Docker, WordPress/Laravel, classic scripts, path aliases, env variables
 
 ## Plugins
 

@@ -16,7 +16,9 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 - [docs/recipes.md](docs/recipes.md)
   - On the host: Herd, MAMP, Valet
   - Inside a container: DDEV, devcontainers, Docker (`reloadPort`, exposed ports, `accessUrl`)
+  - Loading bundles on the server: WordPress enqueue, Laravel Blade, `filemtime` vs `manifest.json`
   - Classic scripts: `format: 'iife'`, no `type="module"`
+  - Path aliases: `tsconfig.json` `paths` (`@/…`)
   - Config as a function: `command` / `mode`
   - Environment variables: `.env*` loading
 

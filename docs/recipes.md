@@ -1,5 +1,7 @@
 # Recipes
 
+Copy-paste setups for common situations. Pick the one closest to yours, tweak it, and get back to the fun part. Missing a recipe? [Open an issue](https://github.com/hirasso/boring-bundler/issues).
+
 ## On the host
 
 Herd, MAMP, Valet, … The site and the bundler run on the same machine.
@@ -40,6 +42,34 @@ export default defineConfig({
 });
 ```
 
+## Loading bundles on the server
+
+Without [`hash`](options.md#hash): fixed file names, version them yourself, e.g. WordPress:
+
+```php
+add_action('wp_enqueue_scripts', function () {
+    $dir = get_theme_file_path('build');
+    $uri = get_theme_file_uri('build');
+    wp_enqueue_script_module('theme', "$uri/main.js", [], filemtime("$dir/main.js"));
+    wp_enqueue_style('theme', "$uri/main.css", [], filemtime("$dir/main.css"));
+});
+```
+
+With `hash`: the files from `manifest.json`. They're already versioned, so no `ver` (`null`):
+
+```php
+$manifest = wp_json_file_decode(get_theme_file_path('build/manifest.json'), ['associative' => true]);
+wp_enqueue_script_module('theme', get_theme_file_uri('build/' . $manifest['main.js']), [], null);
+```
+
+Laravel (Blade):
+
+```blade
+@php($manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true))
+<link rel="stylesheet" href="{{ asset('build/' . $manifest['main.css']) }}">
+<script type="module" src="{{ asset('build/' . $manifest['main.js']) }}"></script>
+```
+
 ## Classic scripts
 
 For pages that load the bundles without `type="module"`.
@@ -50,10 +80,26 @@ import { defineConfig, sass } from 'boring-bundler';
 export default defineConfig({
   input: ['src/js/*.js', 'src/css/[!_]*.scss'],
   outDir: 'public/build',
-  format: 'iife',
+  format: 'iife', // load with <script>, no type="module"
   refresh: 'templates/**/*.php',
   plugins: [sass()],
 });
+```
+
+## Path aliases
+
+esbuild reads `paths` from `tsconfig.json` (or `jsconfig.json`), for JS and CSS imports:
+
+```json
+{
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
+```
+
+```js
+import { debounce } from '@/lib/utils';
 ```
 
 ## Config as a function
