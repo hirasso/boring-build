@@ -2,6 +2,8 @@
 
 Favicons and a webmanifest via [favilib](https://github.com/withpwa/favilib), once per run. With [`hash`](../../README.md#hash): production builds hash the file names, references in the webmanifest and `browserconfig.xml` follow, `manifest.json` lists every file (`"favicons/favicon.svg": "favicons/favicon-<hash>.svg"`). The copy in [`copyIcoTo`](#copyicoto) keeps its name.
 
+Needs `favilib`. The first build offers to install it, or install it yourself (required for CI):
+
 ```sh
 pnpm add -D favilib --allow-build=sharp
 ```

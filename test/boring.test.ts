@@ -7,7 +7,8 @@ import { createServer, type Server } from 'node:http';
 import { connect, type AddressInfo, type Socket } from 'node:net';
 import os from 'node:os';
 import fs from 'node:fs';
-import { spawn } from 'node:child_process';
+import childProcess, { spawn } from 'node:child_process';
+import readline from 'node:readline/promises';
 import { once } from 'node:events';
 import { syncBuiltinESMExports } from 'node:module';
 import * as esbuild from 'esbuild';
@@ -692,7 +693,7 @@ test('copy() and favicons() write to the cwd without outdir', async () => {
 });
 
 test('missing peer: install hint from lockfiles, else npm', async () => {
-  const message = (install: string) => ({ message: `thing() needs not-installed-pkg. Install: ${install} not-installed-pkg` });
+  const message = (install: string) => ({ message: `The thing() plugin requires not-installed-pkg (https://www.npmjs.com/package/not-installed-pkg). Install: ${install} not-installed-pkg` });
   await assert.rejects(importPeer('not-installed-pkg', 'thing()'), message('npm install -D'));
   for (const [lockfile, install] of [['yarn.lock', 'yarn add -D'], ['bun.lockb', 'bun add -d']] as const) {
     writeFiles({ [lockfile]: '' });
@@ -704,10 +705,48 @@ test('missing peer: install hint from lockfiles, else npm', async () => {
 test('missing peer: pnpm allows build scripts, other import errors pass through', async () => {
   writeFiles({ 'package.json': '{ "packageManager": "pnpm@12.0.0" }' });
   await assert.rejects(importPeer('not-installed-pkg', 'x', ['sass', 'favilib', 'not-installed-pkg']), {
-    message: "x needs sass + favilib + not-installed-pkg. Install: pnpm add -D sass favilib not-installed-pkg --allow-build='!@parcel/watcher' --allow-build=sharp",
+    message: "The x plugin requires sass (https://www.npmjs.com/package/sass) and favilib (https://www.npmjs.com/package/favilib) and not-installed-pkg (https://www.npmjs.com/package/not-installed-pkg). Install: pnpm add -D sass favilib not-installed-pkg --allow-build='!@parcel/watcher' --allow-build=sharp",
   });
   rmSync(join(dir, 'package.json'));
   await assert.rejects(importPeer('data:text/javascript,throw new Error("boom")', 'x'), /boom/);
+});
+
+test('missing peer in a terminal: install on yes (one prompt for parallel imports), hint on no or in CI', async () => {
+  const name = 'boring-test-peer';
+  const packageDir = join(root, 'node_modules', name);
+  const tty = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY, ci: process.env.CI };
+  Object.assign(process.stdin, { isTTY: true });
+  Object.assign(process.stdout, { isTTY: true });
+  delete process.env.CI;
+  const answers = ['no', ' Y '];
+  const question = mock.fn(async () => answers.shift()!);
+  mock.method(readline, 'createInterface', () => ({ question, close: () => {} }));
+  const execSync = mock.method(childProcess, 'execSync', () => {
+    mkdirSync(packageDir, { recursive: true });
+    writeFileSync(join(packageDir, 'package.json'), `{ "name": "${name}", "type": "module", "exports": "./index.js" }`);
+    writeFileSync(join(packageDir, 'index.js'), 'export default 42;');
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(importPeer(name, 'thing()'), /The thing\(\) plugin requires boring-test-peer \(https:\/\/www\.npmjs\.com\/package\/boring-test-peer\)\. Install: npm install -D/);
+    const [first, second] = await Promise.all([importPeer(name, 'thing()'), importPeer(name, 'thing()')]);
+    assert.equal(first.default, 42);
+    assert.equal(second, first);
+    assert.equal(question.mock.callCount(), 2);
+    assert.deepEqual(execSync.mock.calls[0]?.arguments, [`npm install -D ${name}`, { stdio: 'inherit' }]);
+
+    process.env.CI = 'true';
+    await assert.rejects(importPeer('not-installed-pkg', 'thing()'), /Install: npm install -D/);
+    assert.equal(question.mock.callCount(), 2);
+  } finally {
+    Object.assign(process.stdin, { isTTY: tty.stdin });
+    Object.assign(process.stdout, { isTTY: tty.stdout });
+    if (tty.ci === undefined) delete process.env.CI;
+    else process.env.CI = tty.ci;
+    mock.restoreAll();
+    syncBuiltinESMExports();
+    rmSync(packageDir, { recursive: true, force: true });
+  }
 });
 
 test('lan(): needs a valid url, next free port, detected LAN IP, 502 if the target is down', async () => {
@@ -805,7 +844,7 @@ test('lan(): x-forwarded-proto follows the site URL', async () => {
 test("missing peer: install hint for the project's package manager", async () => {
   writeFiles({ 'package.json': '{ "packageManager": "pnpm@12.0.0" }' });
   await assert.rejects(importPeer('not-installed-pkg', 'thing()'), {
-    message: 'thing() needs not-installed-pkg. Install: pnpm add -D not-installed-pkg',
+    message: 'The thing() plugin requires not-installed-pkg (https://www.npmjs.com/package/not-installed-pkg). Install: pnpm add -D not-installed-pkg',
   });
   rmSync(join(dir, 'package.json'));
 });

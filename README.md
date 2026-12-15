@@ -135,6 +135,8 @@ Optional, Type: `object`. [Lightning CSS transform options](https://lightningcss
 - [`favicons(options)`](docs/plugins/favicons.md): favicons and a webmanifest
 - [Custom plugins](docs/plugins/custom-plugins.md): esbuild plugins and bundler hooks
 
+`tailwindcss()`, `sass()` and `favicons()` need extra packages. The first build offers to install them (in an interactive terminal, not in CI).
+
 ## Notes
 
 Bundled code gets `process.env.NODE_ENV` and `import.meta.env.MODE`, `.DEV`, `.PROD`, like in [Vite](https://vite.dev/guide/env-and-mode). Packages resolve via the `development` or `production` [export condition](https://nodejs.org/api/packages.html#community-conditions-definitions), depending on the mode.
