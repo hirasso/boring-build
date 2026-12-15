@@ -84,8 +84,8 @@ export type UserConfig = {
   format?: 'esm' | 'iife';
   /** shared + dynamic-import chunks, default: on for `esm` */
   splitting?: boolean;
-  /** write `manifest.json` (entry → file): `query` appends `?v=<hash>`, `filename` hashes entry names in production */
-  cacheBusting?: 'query' | 'filename';
+  /** content hash in production entry file names, the URLs to load are in `manifest.json`. Default: `false` (you handle it) */
+  hash?: boolean;
   /** globs whose changes reload the browser, e.g. `**\/*.php` */
   refresh?: string | string[];
   /** site URL: printed on start, proxied by `lan()` */
@@ -195,7 +195,7 @@ export function getBuildOptions(
   internalPlugins: esbuild.Plugin[] = [],
 ): esbuild.BuildOptions {
   const isProduction = mode === 'production';
-  const { format = 'esm', splitting = format === 'esm', cacheBusting, esbuild: extra = {} } = config;
+  const { format = 'esm', splitting = format === 'esm', hash = false, esbuild: extra = {} } = config;
   if (splitting && format !== 'esm') throw new Error('`splitting` needs `format: "esm"`');
   const plugins = getPlugins(config);
   const browsers = browserslist();
@@ -211,7 +211,7 @@ export function getBuildOptions(
     format,
     splitting,
     /** flat output, also for entries from different folders. Fixed names in dev: CSS injection matches them */
-    entryNames: cacheBusting === 'filename' && isProduction ? '[name]-[hash]' : '[name]',
+    entryNames: hash && isProduction ? '[name]-[hash]' : '[name]',
     chunkNames: '[name]-[hash]',
     target: resolveToEsbuildTarget(browsers, { printUnknownTargets: false }),
     minify: isProduction,
@@ -235,7 +235,7 @@ export function getBuildOptions(
       styles({ plugins, browsers, postcss: config.postcss, lightningcss: config.lightningcss }),
       ...plugins.filter((plugin): plugin is esbuild.Plugin => !!plugin.setup),
       /** before the reload plugin: the manifest must be up to date when browsers reload */
-      ...(cacheBusting ? [manifestPlugin(config.outDir, entryPoints)] : []),
+      ...(hash ? [manifestPlugin(config.outDir, entryPoints)] : []),
       ...internalPlugins,
     ],
     logLevel: 'info',

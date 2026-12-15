@@ -24,11 +24,11 @@ Every user-facing change gets one: `pnpm changeset`, or a file in `.changeset/`.
   'boring-bundler': minor
   ---
 
-  New option `cacheBusting` writes `outDir/manifest.json`
+  New option `hash`: a content hash in production entry file names (`main-….js`), for cache busting. Read the URLs to load from `outDir/manifest.json` on your server
 
   ```ts
   export default defineConfig({
-    cacheBusting: 'query',
+    hash: true,
   });
   ```
   ````

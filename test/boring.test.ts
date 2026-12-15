@@ -24,6 +24,7 @@ import {
   tailwindcss,
   watch,
   type BoringPlugin,
+  type UserConfig,
 } from '../src/index.ts';
 import { importPeer } from '../src/peer.ts';
 import { SassString } from 'sass';
@@ -388,12 +389,13 @@ test('flat output for entries from different folders', async () => {
   assert.deepEqual(readdirSync(join(dir, 'dist/flat')).sort(), ['front.css', 'front.js']);
 });
 
-test("cacheBusting: 'query' writes a manifest with content hashes, also for CSS bundles", async () => {
+test('hash: dev builds keep fixed names, the manifest adds content hashes, also for CSS bundles', async () => {
+  const buildDev = (config: UserConfig) => esbuild.build(getBuildOptions(config, 'development'));
   writeFiles({ 'src/styled.js': "import './plain.css';\nconsole.log('styled');\n" });
-  await build({
+  await buildDev({
     input: ['src/{main,styled}.js', 'src/style.scss'],
     outDir: 'dist/query',
-    cacheBusting: 'query',
+    hash: true,
     plugins: [sass()],
     esbuild: { logLevel: 'silent' },
   });
@@ -402,14 +404,14 @@ test("cacheBusting: 'query' writes a manifest with content hashes, also for CSS 
   for (const [name, file] of Object.entries(manifest)) assert.match(String(file), new RegExp(`^${name}\\?v=[0-9a-f]{8}$`));
 
   writeFiles({ 'src/styled.js': "import './plain.css';\nconsole.log('changed');\n" });
-  await build({ input: 'src/styled.js', outDir: 'dist/query', cacheBusting: 'query', esbuild: { logLevel: 'silent' } });
+  await buildDev({ input: 'src/styled.js', outDir: 'dist/query', hash: true, esbuild: { logLevel: 'silent' } });
   const changed = JSON.parse(read('dist/query/manifest.json'));
   assert.notEqual(changed['styled.js'], manifest['styled.js']);
   assert.equal(changed['styled.css'], manifest['styled.css']);
 });
 
-test("cacheBusting: 'filename' hashes entry names in production only, no manifest after failed builds", async () => {
-  const config = { input: 'src/{main,styled}.js', outDir: 'dist/hashed', cacheBusting: 'filename', esbuild: { logLevel: 'silent' } } as const;
+test('hash: production builds hash entry names, no manifest after failed builds', async () => {
+  const config = { input: 'src/{main,styled}.js', outDir: 'dist/hashed', hash: true, esbuild: { logLevel: 'silent' } } as const;
   await build(config);
   const manifest = JSON.parse(read('dist/hashed/manifest.json'));
   assert.match(manifest['main.js'], /^main-[A-Z0-9]{8}\.js$/);

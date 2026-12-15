@@ -15,7 +15,7 @@
 - No "is the dev server running?" dance (unlike Vite)
 - No difference between dev and prod builds, except optimizations
 - `http`/`https`-agnostic ("just works")
-- Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`, or opt into a [manifest](#cachebusting)
+- Fixed-name bundles (`main.ts` produces `main.js`, without hash in the filename). Append a version query string yourself for cache busting, e.g. `main.js?v={{filemtime}}`, or opt into [`hash`](#hash)
 - Bundled first-party [plugins](#plugins): compile Tailwind CSS and Sass, access your site via LAN, generate favicons, copy static files
 - Automatic CSS and JS transpilation with [Lightning CSS](https://lightningcss.dev) and esbuild (sensible defaults, customizable via `.browserslistrc`)
 
@@ -68,7 +68,7 @@ Required, Type: `string | string[]`. Entry files or glob patterns.
 
 ### `outDir`
 
-Required, Type: `string`. Output folder, flat: file names = entry names (no hashes unless [`cacheBusting: 'filename'`](#cachebusting), no subfolders).
+Required, Type: `string`. Output folder, flat: file names = entry names (no hashes unless [`hash`](#hash), no subfolders).
 
 ### `emptyOutDir`
 
@@ -82,16 +82,16 @@ Optional, Type: `'esm' | 'iife'`, Default: `'esm'`. `esm` bundles must be loaded
 
 Optional, Type: `boolean`, Default: on for `esm`. Shared + dynamic-import chunks (`[name]-[hash].js`).
 
-### `cacheBusting`
+### `hash`
 
-Optional, Type: `'query' | 'filename'`. Writes `outDir/manifest.json`, mapping entry names to the files to load:
+Optional, Type: `boolean`, Default: `false`. Content hash in entry file names, for cache busting (chunks and assets are always hashed):
 
-| value | entry file | manifest |
+| value | entry file | your server loads |
 | --- | --- | --- |
-| `'query'` | `main.js` | `"main.js": "main.js?v=<content hash>"` |
-| `'filename'` | `main-<hash>.js` | `"main.js": "main-<hash>.js"` |
+| `false` | `main.js` | `main.js` + your own version string, e.g. `?v={{filemtime}}` |
+| `true` | `main-<hash>.js` | the URL from `manifest.json`: `"main.js": "main-<hash>.js"` |
 
-Use `'filename'` for CDNs that ignore query strings. Dev builds keep fixed names (CSS injection needs them) and use `'query'` style entries. A CSS bundle imported by a JS entry is listed as `<entry>.css`. Read it on the server, e.g.:
+Dev builds keep fixed names (CSS injection needs them), their manifest has `"main.js": "main.js?v=<content hash>"`. A CSS bundle imported by a JS entry is listed as `<entry>.css`. Read `outDir/manifest.json` on the server, e.g.:
 
 ```php
 $manifest = json_decode(file_get_contents(__DIR__ . '/build/manifest.json'), true);
