@@ -91,7 +91,7 @@ Optional, Type: `boolean`, Default: `false`. Content hash in entry file names, f
 | `false` | `main.js` | `main.js` + your own version string, e.g. `?v={{filemtime}}` |
 | `true` | `main-<hash>.js` | the URL from `manifest.json`: `"main.js": "main-<hash>.js"` |
 
-Dev builds keep fixed names (CSS injection needs them), their manifest has `"main.js": "main.js?v=<content hash>"`. A CSS bundle imported by a JS entry is listed as `<entry>.css`. [`copy()`](docs/plugins/copy.md) and [`favicons()`](docs/plugins/favicons.md) hash their files too and list them by their path in `outDir`. Read `outDir/manifest.json` on the server, e.g.:
+Dev builds keep fixed names (CSS injection needs them), their manifest has `"main.js": "main.js?v=<content hash>"`. A CSS bundle imported by a JS entry is listed as `<entry>.css`. [`favicons()`](docs/plugins/favicons.md) hashes its files too and lists them by their path in `outDir`, [`copy()`](docs/plugins/copy.md) keeps names. Read `outDir/manifest.json` on the server, e.g.:
 
 ```php
 $manifest = json_decode(file_get_contents(__DIR__ . '/build/manifest.json'), true);

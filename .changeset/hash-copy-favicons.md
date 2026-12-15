@@ -2,11 +2,11 @@
 'boring-bundler': minor
 ---
 
-`copy()` and `favicons()` now follow `hash`: production builds add a content hash to their file names, `manifest.json` lists them (`"static/logo.svg": "static/logo-<hash>.svg"`, `"favicons/favicon.svg": …`). `favicon.ico` in `ico` keeps its name. New bundler hook `manifest()` for custom plugins
+`favicons()` now follows `hash`: production builds add a content hash to its file names (references in the webmanifest follow), `manifest.json` lists them (`"favicons/favicon.svg": "favicons/favicon-<hash>.svg"`). `favicon.ico` in `ico` keeps its name. New bundler hook `manifest()` for custom plugins
 
 ```ts
 export default defineConfig({
   hash: true,
-  plugins: [copy([{ src: 'resources/static', dest: 'static' }]), favicons({ src: 'icon.svg', name: 'Site' })],
+  plugins: [favicons({ src: 'icon.svg', name: 'Site' })],
 });
 ```
