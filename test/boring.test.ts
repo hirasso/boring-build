@@ -643,10 +643,38 @@ test('favicons(): icons, manifest, favicon.ico in another folder', async () => {
       input: 'src/main.js',
       outDir: 'dist/fav',
       plugins: [favicons({ src: 'missing.svg', name: 'Test Site' })],
+      hash: true,
       esbuild: { logLevel: 'silent' },
     }),
     /missing\.svg/,
   );
+});
+
+test('hash: copy() and favicons() hash their files and list them in the manifest', async () => {
+  writeFiles({
+    'static/logo.svg': '<svg/>',
+    'static/sub/a.txt': 'a',
+    'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>',
+  });
+  const plugins = [copy([{ src: 'static', dest: 'static' }]), favicons({ src: 'icon.svg', name: 'Site', ico: 'public-hash' })];
+  const config = { input: 'src/main.js', outDir: 'dist/hash-plugins', hash: true, plugins, esbuild: { logLevel: 'silent' } } as const;
+  await build(config);
+  const manifest: Record<string, string> = JSON.parse(read('dist/hash-plugins/manifest.json'));
+  assert.match(manifest['static/logo.svg']!, /^static\/logo-[0-9a-f]{8}\.svg$/);
+  assert.match(manifest['static/sub/a.txt']!, /^static\/sub\/a-[0-9a-f]{8}\.txt$/);
+  assert.match(manifest['favicons/favicon.ico']!, /^favicons\/favicon-[0-9a-f]{8}\.ico$/);
+  for (const file of Object.values(manifest)) assert.ok(existsSync(join(dir, 'dist/hash-plugins', file)), file);
+  assert.ok(!existsSync(join(dir, 'dist/hash-plugins/static/logo.svg')));
+  assert.ok(existsSync(join(dir, 'public-hash/favicon.ico')), 'fixed name in `ico`');
+
+  const webmanifest = JSON.parse(read(`dist/hash-plugins/${manifest['favicons/manifest.webmanifest']}`));
+  assert.equal(webmanifest.name, 'Site');
+  assert.equal(`favicons/${webmanifest.icons[0].src}`, manifest['favicons/android-chrome-36x36.png']);
+
+  await esbuild.build(getBuildOptions(config, 'development'));
+  const dev: Record<string, string> = JSON.parse(read('dist/hash-plugins/manifest.json'));
+  assert.match(dev['static/logo.svg']!, /^static\/logo\.svg\?v=[0-9a-f]{8}$/);
+  assert.match(dev['favicons/favicon.svg']!, /^favicons\/favicon\.svg\?v=[0-9a-f]{8}$/);
 });
 
 test('copy() and favicons() write to the cwd without outdir', async () => {

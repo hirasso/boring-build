@@ -30,4 +30,8 @@ Returns postcss plugins, run before the config's [`postcss`](../../README.md#pos
 
 ### `devServer({ url, addReloadClient })`
 
-Starts a server in watch mode, e.g. a proxy like [`lan()`](lan.md). Returns `{ stop() }`. Pages it serves get live reload from `/__bundler/reload`: route that to `addReloadClient(req, res)`.
+Starts a server in watch mode, e.g. a proxy like [`lan()`](lan.md). Returns `{ stop() }`. Pages it serves get live reload from `/__boring/reload`: route that to `addReloadClient(req, res)`.
+
+### `manifest()`
+
+With [`hash`](../../README.md#hash): returns files to list in `manifest.json`, `{ name: file }`, both relative to `outDir`, e.g. `{ 'img/logo.svg': 'img/logo-<hash>.svg' }`. Called after every build, may be async. In dev builds (fixed names) the bundler appends `?v=<content hash>`.

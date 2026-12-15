@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { FaviconOptions } from 'favilib';
 import type { BoringPlugin } from '../index.ts';
 import { importPeer } from '../peer.ts';
+import { getHashedName, isHashed } from '../hash.ts';
 
 export type FaviconsOptions = {
   /** source image, e.g. an svg */
@@ -19,15 +20,20 @@ export type FaviconsOptions = {
 };
 
 /**
- * Favicons and a webmanifest via favilib, once per run, in parallel with the first build
+ * Favicons and a webmanifest via favilib, once per run, in parallel with the first build.
+ * With `hash`: hashed names, listed in the manifest
  */
 export function favicons(options: FaviconsOptions): BoringPlugin {
+  /** path in `outDir` → written file */
+  let written: Promise<Record<string, string>> = Promise.resolve({});
   return {
     name: 'boring:favicons',
     setup(build) {
       const outDir = build.initialOptions.outdir ?? '.';
+      const writing = writeFavicons(options, outDir, isHashed(build));
+      written = writing.catch(() => ({}));
       /** settled right away: a rejection before onEnd would crash the process */
-      let done: Promise<unknown> | undefined = writeFavicons(options, outDir).then(
+      let done: Promise<unknown> | undefined = writing.then(
         () => undefined,
         (error: unknown) => error,
       );
@@ -37,10 +43,19 @@ export function favicons(options: FaviconsOptions): BoringPlugin {
         if (error) throw error;
       });
     },
+    manifest: () => written,
   };
 }
 
-async function writeFavicons({ src, name, shortName, dest = 'favicons', ico, favilib = {} }: FaviconsOptions, outDir: string) {
+/**
+ * Write the favicons, get path in `outDir` → written file
+ * @param hashed images first: the text files (webmanifest, browserconfig.xml) reference them
+ */
+async function writeFavicons(
+  { src, name, shortName, dest = 'favicons', ico, favilib = {} }: FaviconsOptions,
+  outDir: string,
+  hashed: boolean,
+) {
   const { default: generate } = await importPeer<typeof import('favilib')>('favilib', 'favicons()');
   const { images, files } = await generate(src, {
     name_localized: undefined,
@@ -50,13 +65,23 @@ async function writeFavicons({ src, name, shortName, dest = 'favicons', ico, fav
     name,
     short_name: shortName ?? name,
   });
-  const dir = join(outDir, dest);
-  mkdirSync(dir, { recursive: true });
-  for (const file of [...images, ...files]) {
-    writeFileSync(join(dir, file.name), file.contents);
-    if (ico && file.name === 'favicon.ico') {
-      mkdirSync(ico, { recursive: true });
-      writeFileSync(join(ico, file.name), file.contents);
-    }
+  mkdirSync(join(outDir, dest), { recursive: true });
+  /** favilib's name → written name */
+  const names: Record<string, string> = {};
+  const write = (file: string, contents: string | Buffer) => {
+    names[file] = hashed ? getHashedName(file, contents) : file;
+    writeFileSync(join(outDir, dest, names[file]), contents);
+  };
+  for (const image of images) write(image.name, image.contents);
+  for (const file of files) {
+    const contents = Object.entries(names).reduce((text, [from, to]) => text.replaceAll(`"${from}"`, `"${to}"`), file.contents);
+    write(file.name, contents);
   }
+  /** fixed name: browsers request `/favicon.ico` */
+  const favicon = images.find((image) => image.name === 'favicon.ico');
+  if (ico && favicon) {
+    mkdirSync(ico, { recursive: true });
+    writeFileSync(join(ico, favicon.name), favicon.contents);
+  }
+  return Object.fromEntries(Object.entries(names).map(([file, written]) => [join(dest, file), join(dest, written)]));
 }

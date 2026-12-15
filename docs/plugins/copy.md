@@ -1,6 +1,6 @@
 # `copy(targets)`
 
-Copies files into `outDir`, once per run (after `emptyOutDir`; not on changes in watch mode). Symlinks are followed (pnpm).
+Copies files into `outDir`, once per run (after `emptyOutDir`; not on changes in watch mode). Symlinks are followed (pnpm). With [`hash`](../../README.md#hash): production builds hash the file names (`static/logo-<hash>.svg`), `manifest.json` lists every file (`"static/logo.svg": "static/logo-<hash>.svg"`). Files that reference each other by name break then.
 
 ```js
 copy([
