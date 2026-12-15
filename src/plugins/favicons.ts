@@ -15,9 +15,21 @@ export type FaviconsOptions = {
   dest?: string;
   /** copy `favicon.ico` to this folder (relative to cwd), e.g. the web root */
   copyIcoTo?: string;
-  /** passed to favilib */
-  favilib?: Partial<Omit<FaviconOptions, 'name' | 'short_name'>>;
+  /** passed to favilib, `icons` merged per platform with the lean default set */
+  favilib?: Partial<Omit<FaviconOptions, 'name' | 'short_name' | 'icons'>> & {
+    icons?: Partial<NonNullable<FaviconOptions['icons']>>;
+  };
 };
+
+/** what browsers and WordPress' site icon use, no startup images, Yandex or extra sizes */
+const icons = {
+  favicons: ['favicon.ico', 'favicon.svg'],
+  android: ['android-chrome-192x192.png', 'android-chrome-512x512.png'],
+  appleIcon: ['apple-touch-icon-180x180.png'],
+  windows: ['mstile-310x310.png'],
+  appleStartup: false,
+  yandex: false,
+} satisfies FaviconOptions['icons'];
 
 /**
  * Favicons and a webmanifest via favilib, once per run, in parallel with the first build.
@@ -62,6 +74,7 @@ async function writeFavicons(
     short_name_localized: undefined,
     manifestRelativePaths: true,
     ...favilib,
+    icons: { ...icons, ...favilib.icons },
     name,
     short_name: shortName ?? name,
   });

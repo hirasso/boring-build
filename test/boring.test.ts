@@ -791,7 +791,16 @@ test('favicons(): icons, manifest, favicon.ico in another folder', async () => {
     plugins: [favicons({ src: 'icon.svg', name: 'Test Site', shortName: 'TS', copyIcoTo: 'public' })],
     esbuild: { logLevel: 'silent' },
   });
-  assert.ok(existsSync(join(dir, 'dist/fav/favicons/apple-touch-icon-180x180.png')));
+  assert.deepEqual(readdirSync(join(dir, 'dist/fav/favicons')).sort(), [
+    'android-chrome-192x192.png',
+    'android-chrome-512x512.png',
+    'apple-touch-icon-180x180.png',
+    'browserconfig.xml',
+    'favicon.ico',
+    'favicon.svg',
+    'manifest.webmanifest',
+    'mstile-310x310.png',
+  ]);
   assert.ok(existsSync(join(dir, 'public/favicon.ico')));
   assert.equal(JSON.parse(read('dist/fav/favicons/manifest.webmanifest')).short_name, 'TS');
   await assert.rejects(
@@ -823,7 +832,7 @@ test('hash: favicons() hashes its files and lists them in the manifest, copy() k
 
   const webmanifest = JSON.parse(read(`dist/hash-plugins/${manifest['favicons/manifest.webmanifest']}`));
   assert.equal(webmanifest.name, 'Site');
-  assert.equal(`favicons/${webmanifest.icons[0].src}`, manifest['favicons/android-chrome-36x36.png']);
+  assert.equal(`favicons/${webmanifest.icons[0].src}`, manifest['favicons/android-chrome-192x192.png']);
 
   await esbuild.build(getBuildOptions(config, 'development'));
   const dev: Record<string, string> = JSON.parse(read('dist/hash-plugins/manifest.json'));
@@ -839,10 +848,12 @@ test('copy() and favicons() write to the cwd without outdir', async () => {
   const fakeBuild = { initialOptions: {}, onEnd: (callback) => onEnd.push(callback) } as Partial<PluginBuild> as PluginBuild;
   await copy([{ src: 'static/logo.svg', dest: 'copied' }]).setup!(fakeBuild);
   assert.ok(existsSync(join(dir, 'copied/logo.svg')));
-  await favicons({ src: 'icon.svg', name: 'Site', dest: 'fav-cwd' }).setup!(fakeBuild);
+  await favicons({ src: 'icon.svg', name: 'Site', dest: 'fav-cwd', favilib: { icons: { yandex: true } } }).setup!(fakeBuild);
   const result = {} as BuildResult;
   await onEnd[0]!(result);
   assert.equal(JSON.parse(read('fav-cwd/manifest.webmanifest')).short_name, 'Site');
+  assert.ok(existsSync(join(dir, 'fav-cwd/yandex-browser-50x50.png')), '`icons` merged with the default set');
+  assert.ok(!existsSync(join(dir, 'fav-cwd/apple-touch-icon-57x57.png')));
   /** rebuilds don't wait */
   await onEnd[0]!(result);
 });
