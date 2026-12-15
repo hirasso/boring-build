@@ -1,4 +1,4 @@
-# Examples
+# Recipes
 
 ## On the host
 

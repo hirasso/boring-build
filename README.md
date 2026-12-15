@@ -50,7 +50,15 @@ export default defineConfig({
 });
 ```
 
-More under [docs/examples.md](docs/examples.md).
+More under [docs/recipes.md](docs/recipes.md).
+
+## Agents
+
+The package ships an [AGENTS.md](AGENTS.md) and its docs. Point your agent to it, e.g. from your project's `AGENTS.md`:
+
+```md
+Build: boring-bundler, docs in `node_modules/boring-bundler/AGENTS.md`
+```
 
 ## Options
 
@@ -104,7 +112,7 @@ Optional, Type: `number`, Default: random free port. Live reload server port. Wi
 
 ### `plugins`
 
-Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugins. Falsy values are skipped, arrays flattened: `[command === 'build' && favicons(…)]` ([example](docs/examples.md#config-as-a-function)).
+Optional, Type: `PluginOption[]`. [Bundled plugins](#plugins) and esbuild plugins. Falsy values are skipped, arrays flattened: `[command === 'build' && favicons(…)]` ([recipe](docs/recipes.md#config-as-a-function)).
 
 ### `esbuild`
 
