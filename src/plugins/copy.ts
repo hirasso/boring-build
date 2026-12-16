@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import type { BoringPlugin } from '../index.ts';
 import { getBase } from '../paths.ts';
 
-export type CopyTarget = {
+export type CopyEntry = {
   /** file, folder (copies its contents) or glob, e.g. `node_modules/lazysizes/**\/*.js` */
   src: string;
   /** folder in `outDir` */
@@ -19,16 +19,16 @@ const getGlob = (src: string) => (getBase(src) === src ? `${src}/**` : src);
 /**
  * Copy files to `outDir`, once per run. Paths below the glob's base are kept
  */
-export function copy(targets: CopyTarget[]): BoringPlugin {
+export function copy(entries: CopyEntry[]): BoringPlugin {
   return {
     name: 'boring:copy',
     uses: () => ({
-      packages: [...new Set(targets.flatMap(({ src }) => getPackage(src) ?? []))],
-      files: targets.flatMap(({ src }) => (getPackage(src) ? [] : getGlob(src))),
+      packages: [...new Set(entries.flatMap(({ src }) => getPackage(src) ?? []))],
+      files: entries.flatMap(({ src }) => (getPackage(src) ? [] : getGlob(src))),
     }),
     setup(build) {
       const outDir = build.initialOptions.outdir ?? '.';
-      for (const { src, dest } of targets) {
+      for (const { src, dest } of entries) {
         const base = getBase(src);
         const files = globSync(getGlob(src));
         if (!files.length) throw new Error(`copy(): nothing found for ${src}`);

@@ -885,8 +885,8 @@ test('knipConfig(): entries from the config and local copy() sources, copy() pac
     assert.deepEqual(config.ignore, ['tmp/**']);
     assert.deepEqual((await knipConfig({ compilers: undefined })()).compilers, undefined);
     /** the config's `copy()` is a bundled copy, not covered */
-    const targets = [{ src: './node_modules/@scope/pkg/*.js', dest: '.' }, { src: 'node_modules/a', dest: '.' }, { src: 'static', dest: '.' }];
-    assert.deepEqual(copy(targets).uses!(), { packages: ['@scope/pkg', 'a'], files: ['static/**'] });
+    const entries = [{ src: './node_modules/@scope/pkg/*.js', dest: '.' }, { src: 'node_modules/a', dest: '.' }, { src: 'static', dest: '.' }];
+    assert.deepEqual(copy(entries).uses!(), { packages: ['@scope/pkg', 'a'], files: ['static/**'] });
   } finally {
     rmSync(join(dir, 'boring.config.ts'));
   }
