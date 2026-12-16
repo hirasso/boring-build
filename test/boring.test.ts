@@ -18,7 +18,6 @@ import {
   copy,
   defineConfig,
   favicons,
-  getBuildOptions,
   lan,
   loadConfig,
   sass,
@@ -29,6 +28,7 @@ import {
   type UserConfig,
 } from '../src/index.ts';
 import postcss from 'postcss';
+import { getBuildOptions } from '../src/build.ts';
 import { importPeer } from '../src/peer.ts';
 import { getCssImports, knipConfig } from '../src/knip.ts';
 import { SassString } from 'sass';

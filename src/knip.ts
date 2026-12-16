@@ -1,6 +1,6 @@
 import { relative } from 'node:path';
 import { getConfigPath, loadConfig } from './config.ts';
-import { getPlugins } from './index.ts';
+import { getPlugins } from './build.ts';
 
 /** The parts of Knip's config `knipConfig()` sets, plus anything else Knip takes */
 export type KnipConfig = {

@@ -43,16 +43,14 @@ export function favicons(options: FaviconsOptions): BoringPlugin {
     setup(build) {
       const outDir = build.initialOptions.outdir ?? '.';
       const writing = writeFavicons(options, outDir, isHashed(build));
+      /** also handles a rejection before onEnd, which would crash the process */
       written = writing.catch(() => ({}));
-      /** settled right away: a rejection before onEnd would crash the process */
-      let done: Promise<unknown> | undefined = writing.then(
-        () => undefined,
-        (error: unknown) => error,
-      );
+      /** report errors on the first build only */
+      let isReported = false;
       build.onEnd(async () => {
-        const error = await done;
-        done = undefined;
-        if (error) throw error;
+        if (isReported) return;
+        isReported = true;
+        await writing;
       });
     },
     manifest: () => written,

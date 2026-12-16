@@ -16,7 +16,7 @@ export function defineConfig<T extends UserConfigExport>(config: T): T {
   return config;
 }
 
-export const configFiles = ['boring.config.ts', 'boring.config.mts'];
+const configFiles = ['boring.config.ts', 'boring.config.mts'];
 
 /**
  * Load `.env`, `.env.local`, `.env.[mode]`, `.env.[mode].local` from the cwd into `process.env`, later files win.
@@ -92,8 +92,8 @@ async function importConfigFile(path: string): Promise<UserConfigExport> {
  */
 export function getConfigPath(file?: string): string {
   if (file && !['.ts', '.mts'].includes(extname(file))) throw new Error(`Config file must be .ts or .mts: ${file}`);
-  const path = file ? resolve(file) : configFiles.map((name) => resolve(name)).find((path) => existsSync(path));
-  if (!path || !existsSync(path)) throw new Error(`No config file found (${file ?? configFiles.join(', ')})`);
+  const path = (file ? [file] : configFiles).map((name) => resolve(name)).find((path) => existsSync(path));
+  if (!path) throw new Error(`No config file found (${file ?? configFiles.join(', ')})`);
   return path;
 }
 

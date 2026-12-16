@@ -4,8 +4,7 @@ import { networkInterfaces } from 'node:os';
 import { styleText } from 'node:util';
 import { renderUnicodeCompact } from 'uqr';
 import type { BoringPlugin, DevServerEnv } from '../index.ts';
-
-export const reloadPath = '/__boring/reload';
+import { reloadPath } from '../reload.ts';
 
 export type LanOptions = {
   /** plain-http server for `url` (default http://localhost; Herd: http://localhost:60) */

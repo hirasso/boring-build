@@ -2,9 +2,13 @@ import type * as esbuild from 'esbuild';
 import postcss, { type AcceptedPlugin } from 'postcss';
 import { browserslistToTargets, transform } from 'lightningcss';
 import { readFileSync, statSync } from 'node:fs';
-import { dirname, resolve, sep } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BoringPlugin, LightningcssOptions } from './index.ts';
+import { isInside } from './paths.ts';
+
+/** CSS to transform. `map`: source map of `css` */
+type CssInput = { css: string; path: string; maps: boolean; map?: string };
 
 /**
  * CSS pipeline, always on (not a user plugin): compile stylesheets with the plugins' `stylesheet` hooks, run the postcss plugins
@@ -35,9 +39,9 @@ export function styles({
       const targets = browserslistToTargets(browsers);
 
       const outDir = resolve(build.initialOptions.outdir ?? '.');
-      const isOutput = (path: string) => path === outDir || path.startsWith(`${outDir}${sep}`);
+      const isOutput = (path: string) => isInside(path, outDir);
 
-      const runPostcss = async (processor: postcss.Processor, css: string, path: string, maps: boolean, map?: string) => {
+      const runPostcss = processor && (async ({ css, path, maps, map }: CssInput) => {
         const result = await processor.process(css, {
           from: path,
           to: path,
@@ -54,18 +58,22 @@ export function styles({
           .filter((message) => message.type === 'dir-dependency' && !isOutput(message.dir))
           .map((message) => message.dir as string);
         return { css: result.css, map: result.map?.toString(), watchFiles, watchDirs };
-      };
+      });
 
-      const process = async (
-        css: string,
-        path: string,
-        maps: boolean,
-        map?: string,
-        watchFiles: string[] = [],
+      /**
+       * Run postcss (if there are plugins), then Lightning CSS
+       * @param importedFiles files the stylesheet compiler read, rebuild on change
+       */
+      const transformCss = async (
+        input: CssInput,
+        importedFiles: string[] = [],
       ): Promise<esbuild.OnLoadResult & { watchFiles: string[] }> => {
+        const { path, maps } = input;
+        let { css, map } = input;
+        const watchFiles = [...importedFiles];
         const watchDirs: string[] = [];
-        if (processor) {
-          const result = await runPostcss(processor, css, path, maps, map);
+        if (runPostcss) {
+          const result = await runPostcss(input);
           ({ css, map } = result);
           watchFiles.push(...result.watchFiles);
           watchDirs.push(...result.watchDirs);
@@ -105,7 +113,7 @@ export function styles({
         return { contents, loader, resolveDir: dirname(path), watchFiles, watchDirs, warnings };
       };
 
-      type GetResult = (maps: boolean) => ReturnType<typeof process>;
+      type GetResult = (maps: boolean) => ReturnType<typeof transformCss>;
 
       /** without maps, messages point into compiled CSS: compile again with maps (only then, maps cost time) */
       const getMappedResult = async (getResult: GetResult) => {
@@ -135,7 +143,7 @@ export function styles({
       };
 
       build.onLoad({ filter: /\.css$/ }, (args) =>
-        load(args.path, (maps) => process(readFileSync(args.path, 'utf8'), args.path, maps)),
+        load(args.path, (maps) => transformCss({ css: readFileSync(args.path, 'utf8'), path: args.path, maps })),
       );
 
       for (const { stylesheet } of plugins) {
@@ -143,7 +151,7 @@ export function styles({
         build.onLoad({ filter: stylesheet.filter }, (args) =>
           load(args.path, async (maps) => {
             const { css, map, watchFiles } = await stylesheet.compile(args.path, { sourcemap: maps });
-            return process(css, args.path, maps, typeof map === 'object' ? JSON.stringify(map) : map, watchFiles);
+            return transformCss({ css, path: args.path, maps, map: typeof map === 'object' ? JSON.stringify(map) : map }, watchFiles);
           }),
         );
       }
