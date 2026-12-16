@@ -19,12 +19,16 @@ export function getBase(src: string) {
   return index === -1 ? dirname(src) : segments.slice(0, index).join('/');
 }
 
+/** Get the package in a path like `node_modules/@scope/pkg/dist/*.js` */
+const getPackage = (src: string) => src.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/*?[\]{}]+)/)?.[1];
+
 /**
  * Copy files to `outDir`, once per run. Paths below the glob's base are kept
  */
 export function copy(targets: CopyTarget[]): BoringPlugin {
   return {
     name: 'boring:copy',
+    dependencies: [...new Set(targets.flatMap(({ src }) => getPackage(src) ?? []))],
     setup(build) {
       const outDir = build.initialOptions.outdir ?? '.';
       for (const { src, dest } of targets) {

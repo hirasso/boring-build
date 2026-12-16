@@ -30,6 +30,7 @@ import {
 } from '../src/index.ts';
 import postcss from 'postcss';
 import { importPeer } from '../src/peer.ts';
+import { getCssImports, knipConfig } from '../src/knip.ts';
 import { SassString } from 'sass';
 import { Features } from 'lightningcss';
 
@@ -856,6 +857,55 @@ test('copy() and favicons() write to the cwd without outdir', async () => {
   assert.ok(!existsSync(join(dir, 'fav-cwd/apple-touch-icon-57x57.png')));
   /** rebuilds don't wait */
   await onEnd[0]!(result);
+});
+
+test('knipConfig(): entries from the config, copy() packages as used, user overrides on top', async () => {
+  writeFiles({
+    'boring.config.ts': [
+      `import { copy } from ${JSON.stringify(join(root, 'src/index.ts'))};`,
+      'export default {',
+      "  input: ['src/*.js', 'src/style.scss'],",
+      "  outDir: 'dist/knip',",
+      '  plugins: [',
+      "    copy([{ src: 'node_modules/lazysizes/**/*.js', dest: 'vendor' }, { src: 'static', dest: 'static' }]),",
+      "    [false, copy([{ src: './node_modules/@scope/pkg', dest: 'pkg' }, { src: 'node_modules/lazysizes/plugins', dest: 'p' }])],",
+      "    { name: 'other' },",
+      '  ],',
+      '};',
+    ].join('\n'),
+  });
+  try {
+    const css = (text: string) => text;
+    const config = await knipConfig({ entry: 'tools/*.ts', ignoreDependencies: [/^@types\//], compilers: { html: css }, ignore: ['tmp/**'] })();
+    assert.deepEqual(config.entry, ['boring.config.ts', 'src/*.js', 'src/style.scss', 'tools/*.ts']);
+    assert.deepEqual(config.ignoreDependencies, ['lazysizes', '@scope/pkg', /^@types\//]);
+    assert.deepEqual(Object.keys(config.compilers!), ['css', 'html']);
+    assert.deepEqual(config.ignore, ['tmp/**']);
+    assert.deepEqual((await knipConfig({ compilers: undefined })()).compilers, undefined);
+    /** the config's `copy()` is a bundled copy, not covered */
+    const targets = [{ src: './node_modules/@scope/pkg/*.js', dest: '.' }, { src: 'node_modules/a', dest: '.' }, { src: 'static', dest: '.' }];
+    assert.deepEqual(copy(targets).dependencies, ['@scope/pkg', 'a']);
+  } finally {
+    rmSync(join(dir, 'boring.config.ts'));
+  }
+});
+
+test('knipConfig(): CSS imports as JS imports, without comments and URLs', () => {
+  const css = [
+    '@import "swiper/css";',
+    "@import url('./base.css') layer(base);",
+    '@import url(theme.css);',
+    '@plugin "@tailwindcss/typography";',
+    '@reference "../app.css";',
+    '/* @import "commented"; */',
+    '@import "https://fonts.example.com/x.css";',
+    '@import url(//cdn.example.com/y.css);',
+    '.a { background: url("img.png"); }',
+  ].join('\n');
+  assert.equal(
+    getCssImports(css),
+    ["import 'swiper/css';", "import './base.css';", "import 'theme.css';", "import '@tailwindcss/typography';", "import '../app.css';"].join('\n'),
+  );
 });
 
 test('missing peer: install hint from lockfiles, else npm', async () => {

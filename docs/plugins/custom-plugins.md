@@ -35,3 +35,7 @@ Starts a server in watch mode, e.g. a proxy like [`lan()`](lan.md). Returns `{ s
 ### `manifest()`
 
 With [`hash`](../options.md#hash): returns files to list in `manifest.json`, `{ name: file }`, both relative to `outDir`, e.g. `{ 'img/logo.svg': 'img/logo-<hash>.svg' }`. Called after every build, may be async. In dev builds (fixed names) the bundler appends `?v=<content hash>`.
+
+### `dependencies`
+
+Packages the plugin uses outside of imports, e.g. `['lazysizes']` for a `copy()` from `node_modules/lazysizes`. [`knipConfig()`](../integrations/knip.md) marks them as used.

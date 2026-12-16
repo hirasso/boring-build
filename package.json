@@ -21,6 +21,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./knip": {
+      "types": "./dist/knip.d.ts",
+      "default": "./dist/knip.js"
     }
   },
   "bin": {

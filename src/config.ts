@@ -88,13 +88,21 @@ async function importConfigFile(path: string): Promise<UserConfigExport> {
 }
 
 /**
+ * Get the absolute path of the config file (default: first of `configFiles` in the cwd)
+ */
+export function getConfigPath(file?: string): string {
+  if (file && !['.ts', '.mts'].includes(extname(file))) throw new Error(`Config file must be .ts or .mts: ${file}`);
+  const path = file ? resolve(file) : configFiles.map((name) => resolve(name)).find((path) => existsSync(path));
+  if (!path || !existsSync(path)) throw new Error(`No config file found (${file ?? configFiles.join(', ')})`);
+  return path;
+}
+
+/**
  * Load the `.env` files and the config file (default: first of `configFiles` in the cwd), resolve it for `mode`
  */
 export async function loadConfig(mode: Mode, file?: string): Promise<UserConfig> {
   loadEnvFiles(mode);
-  if (file && !['.ts', '.mts'].includes(extname(file))) throw new Error(`Config file must be .ts or .mts: ${file}`);
-  const path = file ? resolve(file) : configFiles.map((name) => resolve(name)).find((path) => existsSync(path));
-  if (!path || !existsSync(path)) throw new Error(`No config file found (${file ?? configFiles.join(', ')})`);
+  const path = getConfigPath(file);
   const config = await importConfigFile(path);
   const command = mode === 'production' ? 'build' : 'serve';
   return typeof config === 'function' ? config({ command, mode }) : config;

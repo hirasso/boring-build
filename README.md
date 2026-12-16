@@ -66,6 +66,7 @@ boring dev --config path/to/boring.config.ts
 ## Integrations
 
 - [DDEV](docs/integrations/ddev.md): add-on for live reload and `lan()` inside the container, `ddev boring`
+- [Knip](docs/integrations/knip.md): find unused dependencies and files, with entries from `boring.config.ts`
 
 ## Agents
 

@@ -65,6 +65,8 @@ export type BoringPlugin = {
   devServer?: (env: DevServerEnv) => Promise<DevServer>;
   /** with `hash`: files to list in `manifest.json`, name → file, both relative to `outDir`. Called after every build */
   manifest?: () => Record<string, string> | Promise<Record<string, string>>;
+  /** packages used outside of imports (e.g. `copy()` sources), for `knipConfig()` */
+  dependencies?: string[];
 };
 
 export type CompiledStylesheet = {
@@ -114,7 +116,7 @@ export type LightningcssOptions = Pick<
 /**
  * Get the plugins without falsy values and nested arrays
  */
-function getPlugins({ plugins = [] }: { plugins?: PluginOption[] }): BoringPlugin[] {
+export function getPlugins({ plugins = [] }: { plugins?: PluginOption[] }): BoringPlugin[] {
   return plugins.flatMap((plugin) => (Array.isArray(plugin) ? getPlugins({ plugins: plugin }) : plugin || []));
 }
 

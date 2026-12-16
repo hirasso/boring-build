@@ -25,6 +25,7 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 ## Integrations
 
 - [docs/integrations/ddev.md](docs/integrations/ddev.md): DDEV add-on in `integrations/ddev`, `ddev boring`, `post-start` build hook
+- [docs/integrations/knip.md](docs/integrations/knip.md): unused dependencies/files, `knipConfig()` from `boring-bundler/knip`
 
 ## Plugins
 
@@ -33,7 +34,7 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 - [docs/plugins/lan.md](docs/plugins/lan.md): access from phones/LAN, options `proxy`, `port`, `accessUrl`
 - [docs/plugins/copy.md](docs/plugins/copy.md): copy static files, options `src`, `dest`
 - [docs/plugins/favicons.md](docs/plugins/favicons.md): options `src`, `name`, `shortName`, `dest`, `copyIcoTo`, `favilib`
-- [docs/plugins/custom-plugins.md](docs/plugins/custom-plugins.md): esbuild plugins, bundler hooks `postcss()`, `stylesheet`, `devServer()`, `manifest()`
+- [docs/plugins/custom-plugins.md](docs/plugins/custom-plugins.md): esbuild plugins, bundler hooks `postcss()`, `stylesheet`, `devServer()`, `manifest()`, `dependencies`
 
 ## Types
 
