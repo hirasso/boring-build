@@ -16,12 +16,15 @@ Read the matching doc before writing config. Don't guess options: if it's not do
 - [docs/recipes.md](docs/recipes.md)
   - On the host: Herd, MAMP, Valet
   - Inside a container: DDEV, devcontainers, Docker (`reloadPort`, exposed ports, `accessUrl`)
-  - DDEV: add-on in `integrations/ddev`, `ddev boring`, `post-start` build hook
   - Loading bundles on the server: WordPress enqueue, Laravel Blade, `filemtime` vs `manifest.json`
   - Classic scripts: `format: 'iife'`, no `type="module"`
   - Path aliases: `tsconfig.json` `paths` (`@/…`)
   - Config as a function: `command` / `mode`
   - Environment variables: `.env*` loading
+
+## Integrations
+
+- [docs/integrations/ddev.md](docs/integrations/ddev.md): DDEV add-on in `integrations/ddev`, `ddev boring`, `post-start` build hook
 
 ## Plugins
 

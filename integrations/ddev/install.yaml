@@ -1,6 +1,6 @@
 #ddev-generated
 # Install: ddev add-on get node_modules/boring-bundler/integrations/ddev
-# @see https://github.com/hirasso/boring-bundler/blob/main/docs/recipes.md#ddev
+# @see https://github.com/hirasso/boring-bundler/blob/main/docs/integrations/ddev.md
 name: boring-bundler
 
 # runs on the host in .ddev; `#ddev-generated` files belong to add-ons (incl. this one)
