@@ -859,8 +859,9 @@ test('copy() and favicons() write to the cwd without outdir', async () => {
   await onEnd[0]!(result);
 });
 
-test('knipConfig(): entries from the config, copy() packages as used, user overrides on top', async () => {
+test('knipConfig(): entries from the config and local copy() sources, copy() packages as used, user overrides on top', async () => {
   writeFiles({
+    'static/logo.svg': '<svg/>',
     'boring.config.ts': [
       `import { copy } from ${JSON.stringify(join(root, 'src/index.ts'))};`,
       'export default {',
@@ -869,6 +870,7 @@ test('knipConfig(): entries from the config, copy() packages as used, user overr
       '  plugins: [',
       "    copy([{ src: 'node_modules/lazysizes/**/*.js', dest: 'vendor' }, { src: 'static', dest: 'static' }]),",
       "    [false, copy([{ src: './node_modules/@scope/pkg', dest: 'pkg' }, { src: 'node_modules/lazysizes/plugins', dest: 'p' }])],",
+      "    copy([{ src: 'static/logo.svg', dest: '.' }, { src: 'img/**/*.png', dest: 'img' }, { src: 'static', dest: 'again' }]),",
       "    { name: 'other' },",
       '  ],',
       '};',
@@ -877,14 +879,14 @@ test('knipConfig(): entries from the config, copy() packages as used, user overr
   try {
     const css = (text: string) => text;
     const config = await knipConfig({ entry: 'tools/*.ts', ignoreDependencies: [/^@types\//], compilers: { html: css }, ignore: ['tmp/**'] })();
-    assert.deepEqual(config.entry, ['boring.config.ts', 'src/*.js', 'src/style.scss', 'tools/*.ts']);
+    assert.deepEqual(config.entry, ['boring.config.ts', 'src/*.js', 'src/style.scss', 'static/**', 'static/logo.svg', 'img/**/*.png', 'tools/*.ts']);
     assert.deepEqual(config.ignoreDependencies, ['lazysizes', '@scope/pkg', /^@types\//]);
     assert.deepEqual(Object.keys(config.compilers!), ['css', 'html']);
     assert.deepEqual(config.ignore, ['tmp/**']);
     assert.deepEqual((await knipConfig({ compilers: undefined })()).compilers, undefined);
     /** the config's `copy()` is a bundled copy, not covered */
     const targets = [{ src: './node_modules/@scope/pkg/*.js', dest: '.' }, { src: 'node_modules/a', dest: '.' }, { src: 'static', dest: '.' }];
-    assert.deepEqual(copy(targets).dependencies, ['@scope/pkg', 'a']);
+    assert.deepEqual(copy(targets).uses!(), { packages: ['@scope/pkg', 'a'], files: ['static/**'] });
   } finally {
     rmSync(join(dir, 'boring.config.ts'));
   }

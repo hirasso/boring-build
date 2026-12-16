@@ -47,8 +47,13 @@ export type BoringPlugin = {
   devServer?: (env: DevServerEnv) => Promise<DevServer>;
   /** with `hash`: files to list in `manifest.json`, name → file, both relative to `outDir`. Called after every build */
   manifest?: () => Record<string, string> | Promise<Record<string, string>>;
-  /** packages used outside of imports (e.g. `copy()` sources), for `knipConfig()` */
-  dependencies?: string[];
+  /** what the plugin uses outside of imports (e.g. `copy()` sources), for `knipConfig()`. `files`: globs from the cwd */
+  uses?: () => PluginUses;
+};
+
+export type PluginUses = {
+  packages?: string[];
+  files?: string[];
 };
 
 export type CompiledStylesheet = {

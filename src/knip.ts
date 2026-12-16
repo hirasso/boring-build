@@ -42,17 +42,19 @@ function merge(config: KnipConfig, overrides: KnipConfig): KnipConfig {
 }
 
 /**
- * Knip config from `boring.config.ts` (production mode): its `input` and the config itself as entries,
- * the plugins' `dependencies` as used, a `.css` import scanner. For `knip.ts`
+ * Knip config from `boring.config.ts` (production mode): its `input`, the config itself and the files from the plugins' `uses()` as entries,
+ * the packages from `uses()` as used, a `.css` import scanner. For `knip.ts`
  */
 export function knipConfig(overrides: KnipConfig = {}) {
   return async (): Promise<KnipConfig> => {
     const config = await loadConfig('production');
-    const dependencies = getPlugins(config).flatMap((plugin) => plugin.dependencies ?? []);
+    const uses = getPlugins(config).map((plugin) => plugin.uses?.() ?? {});
+    const packages = uses.flatMap(({ packages = [] }) => packages);
+    const files = uses.flatMap(({ files = [] }) => files);
     return merge(
       {
-        entry: [relative(process.cwd(), getConfigPath()), ...[config.input].flat()],
-        ignoreDependencies: [...new Set(dependencies)],
+        entry: [...new Set([relative(process.cwd(), getConfigPath()), ...[config.input].flat(), ...files])],
+        ignoreDependencies: [...new Set(packages)],
         compilers: { css: getCssImports },
       },
       overrides,

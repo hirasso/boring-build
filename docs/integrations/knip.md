@@ -15,8 +15,8 @@ pnpm dlx knip
 
 ## What it sets
 
-- `entry`: `boring.config.ts` and all [`input`](../options.md#input) patterns. Knip follows `@use`/`@import` from stylesheets
-- `ignoreDependencies`: packages from the plugins' [`dependencies`](../plugins/custom-plugins.md#dependencies), e.g. [`copy()`](../plugins/copy.md) sources in `node_modules`
+- `entry`: `boring.config.ts`, all [`input`](../options.md#input) patterns and `files` from the plugins' [`uses()`](../plugins/custom-plugins.md#uses), e.g. local [`copy()`](../plugins/copy.md) sources (`resources/static/**` for a folder). Knip follows `@use`/`@import` from stylesheets
+- `ignoreDependencies`: `packages` from the plugins' [`uses()`](../plugins/custom-plugins.md#uses), e.g. [`copy()`](../plugins/copy.md) sources in `node_modules`
 - `compilers.css`: `@import`, `@plugin`, `@config`, `@reference` in `.css` files (Knip only reads `.css` with Tailwind installed)
 
 Your options are merged on top: arrays concatenated, objects merged.
